@@ -41,6 +41,11 @@ interface State {
 
 let state: State;
 let root: HTMLElement;
+let verificationRevision = 0;
+
+function hasDrafts(): boolean {
+  return state.draftHeader !== undefined || state.draftPayload !== undefined;
+}
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,21 +180,27 @@ async function applyScenario(p: ScenarioPayload): Promise<void> {
 // ---- Verification --------------------------------------------------------------
 
 async function runVerification(): Promise<void> {
+  const revision = ++verificationRevision;
+  if (hasDrafts()) return;
   const policy = buildPolicy();
+  const token = state.currentToken;
+  let result: VerifyResult;
+  let comparison: State['compareResults'];
   if (state.compare) {
     const [correct, vulnerable] = await Promise.all([
-      verifyCorrect(state.currentToken, policy),
-      verifyVulnerable(state.currentToken, policy),
+      verifyCorrect(token, policy),
+      verifyVulnerable(token, policy),
     ]);
-    state.compareResults = { correct, vulnerable };
-    state.result = state.mode === 'correct' ? correct : vulnerable;
+    comparison = { correct, vulnerable };
+    result = state.mode === 'correct' ? correct : vulnerable;
   } else {
-    state.compareResults = undefined;
-    state.result =
-      state.mode === 'correct'
-        ? await verifyCorrect(state.currentToken, policy)
-        : await verifyVulnerable(state.currentToken, policy);
+    result = state.mode === 'correct'
+      ? await verifyCorrect(token, policy)
+      : await verifyVulnerable(token, policy);
   }
+  if (revision !== verificationRevision) return;
+  state.compareResults = comparison;
+  state.result = result;
 
   // Flash the policy panel when an invariant in the policy caught a forgery.
   state.flashPolicy =
@@ -375,7 +386,7 @@ function renderPolicyPanel(): void {
     </fieldset>
 
     <div class="btn-row">
-      <button class="btn" data-action="verify">Verify this token ▶</button>
+      <button class="btn" data-action="verify" ${hasDrafts() ? 'disabled' : ''}>Verify this token ▶</button>
     </div>
 
     <details class="defense-rules">
@@ -421,7 +432,7 @@ function bannerParts(r: VerifyResult): { cls: string; icon: string; headline: st
     if (r.signature === 'not-checked') {
       return { cls: 'forged', icon: '⚠', headline: 'ACCEPTED UNSECURED — NO SIGNATURE WAS CHECKED' };
     }
-    return { cls: 'valid', icon: '✓', headline: 'Valid signature — all checks passed' };
+    return { cls: 'valid', icon: '✓', headline: 'Valid signature — lab time checks passed' };
   }
   return { cls: 'rejected', icon: '✓', headline: state.explanation ? 'REJECTED AS EXPECTED' : 'Rejected' };
 }
@@ -505,10 +516,11 @@ function buildSummary(): string {
 }
 
 function renderResultPanel(): void {
+  const scopeNote = '<p class="hint">The Correct verifier checks the signature policy and present time claims. Issuer, audience, token type and authorization are application policy outside this demo.</p>';
   const panel = root.querySelector('#result-panel')!;
   const r = state.result;
   if (!r) {
-    panel.innerHTML = `<h2>3 · Result</h2><p class="hint">Set a policy and press “Verify this token”.</p>`;
+    panel.innerHTML = `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hasDrafts() ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.' : 'Set a policy and press “Verify this token”.'}</p>`;
     return;
   }
 
@@ -516,7 +528,7 @@ function renderResultPanel(): void {
     const { correct, vulnerable } = state.compareResults;
     const srSummary = `Correct verifier ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
     panel.innerHTML = `
-      <h2>3 · Result — side by side</h2>
+      <h2>3 · Result — side by side</h2>${scopeNote}
       <p class="sr-only" role="status" aria-live="polite">${esc(srSummary)}</p>
       <p class="hint">Same token, same policy, both verifiers. The difference is entirely in the implementation.</p>
       <div class="compare-grid">
@@ -541,7 +553,7 @@ function renderResultPanel(): void {
     contrastMode === 'correct' ? '▶ Now try the Correct verifier' : '▶ Now try the Vulnerable verifier';
 
   panel.innerHTML = `
-    <h2>3 · Result</h2>
+    <h2>3 · Result</h2>${scopeNote}
     <div class="banner ${b.cls}" role="status" aria-live="polite">
       <div class="icon" aria-hidden="true">${b.icon}</div>
       <div>
@@ -635,7 +647,10 @@ async function resign(): Promise<void> {
     renderTokenPanel();
     return;
   }
-  state.currentToken = await sign(header, claims, key);
+  const revision = ++verificationRevision;
+  const signed = await sign(header, claims, key);
+  if (revision !== verificationRevision) return;
+  state.currentToken = signed;
   state.explanation = undefined;
   state.scenario = 'token';
   clearDrafts();
@@ -939,8 +954,19 @@ function onClick(e: MouseEvent): void {
 /** Capture in-progress JSON edits so switching token tabs doesn't discard them. */
 function onInput(e: Event): void {
   const t = e.target as HTMLElement;
+  const wasEditing = hasDrafts();
   if (t.id === 'ta-header') state.draftHeader = (t as HTMLTextAreaElement).value;
   else if (t.id === 'ta-payload') state.draftPayload = (t as HTMLTextAreaElement).value;
+  else return;
+
+  ++verificationRevision;
+  if (wasEditing) return;
+  state.flashPolicy = false;
+  state.result = undefined;
+  state.compareResults = undefined;
+  state.explanation = undefined;
+  renderPolicyPanel();
+  renderResultPanel();
 }
 
 // ---- Bootstrap -----------------------------------------------------------------
@@ -958,7 +984,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
         </div>
         <aside class="cl-hero-why" aria-label="Why it matters">
           <span class="cl-hero-why-label">WHY IT MATTERS</span>
-          <p class="cl-hero-why-text">A verifier that trusts the token's own header to pick the algorithm or key can be tricked into accepting forged JWTs — bypassing authentication entirely. These are among the most-exploited bugs in real auth stacks.</p>
+          <p class="cl-hero-why-text">A signature authenticates the token under the selected key. The application must also bind that key to a trusted issuer and check the intended audience before using the claims.</p>
         </aside>
       </header>
       <section class="panel" id="tour"></section>

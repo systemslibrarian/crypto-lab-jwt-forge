@@ -194,4 +194,18 @@ describe('UI: token-view tabs preserve edits', () => {
     const ta2 = app.querySelector<HTMLTextAreaElement>('#ta-payload')!;
     expect(ta2.value).toBe('{"edited":true}');
   });
+
+  it('retires the previous verdict as soon as the visible token draft changes', async () => {
+    await mountApp(app);
+    await waitFor(() => !!banner());
+    expect(resultText()).toMatch(/Valid signature/i);
+
+    const ta = app.querySelector<HTMLTextAreaElement>('#ta-payload')!;
+    ta.value = '{"sub":"student-review"}';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+
+    expect(banner()).toBeNull();
+    expect(resultText()).toMatch(/Draft edits are unverified/);
+    expect(resultText()).not.toMatch(/Valid signature/i);
+  });
 });

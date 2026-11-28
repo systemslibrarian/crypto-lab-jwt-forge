@@ -99,7 +99,7 @@ test('genuine RS256 token: the headline matches the token the page actually rend
   expect(await statusValue(result(page), 'Token claimed alg')).toBe(String(header.alg));
   expect(await statusValue(result(page), 'Verifier mode')).toContain('Correct');
 
-  await expect(headline(result(page))).toHaveText(/Valid signature — all checks passed/);
+  await expect(headline(result(page))).toHaveText(/Valid signature — lab time checks passed/);
   await expect(result(page).locator('.banner').first()).toHaveClass(/valid/);
   expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
   expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe('✓ valid');
@@ -401,7 +401,7 @@ test('the diff table lists exactly the fields that actually differ', async ({ pa
 
 test('an empty allowlist accepts nothing — and the vulnerable verifier bypasses it under a different headline', async ({ page }) => {
   await boot(page);
-  await expect(headline(result(page))).toHaveText(/Valid signature — all checks passed/);
+  await expect(headline(result(page))).toHaveText(/Valid signature — lab time checks passed/);
 
   // Remove the only allowlisted alg. The correct verifier now accepts nothing at all.
   await page.locator('input[data-action="alg"][data-alg="RS256"]').click();
@@ -467,7 +467,7 @@ for (const [alg, keyId, keyKind] of [
 
     await page.locator(`input[data-action="heldkey"][data-key="${keyId}"]`).click();
     await page.locator(`input[data-action="alg"][data-alg="${alg}"]`).click();
-    await expect(headline(result(page))).toHaveText(/Valid signature — all checks passed/);
+    await expect(headline(result(page))).toHaveText(/Valid signature — lab time checks passed/);
 
     const token = await currentToken(page);
     expect(decodeToken(token).header.alg).toBe(alg);
@@ -588,7 +588,7 @@ test('the guided tour walks all 7 steps, and each step lands on the verdict it p
   expect(await page.locator('#tour .tour-progress .dot').count()).toBe(total);
 
   const expected: RegExp[] = [
-    /Valid signature — all checks passed/,
+    /Valid signature — lab time checks passed/,
     /REJECTED AS EXPECTED/, // silent tamper vs the vulnerable verifier
     /FORGED TOKEN ACCEPTED/, // alg:none vs the vulnerable verifier
     /REJECTED AS EXPECTED/, // alg:none vs the correct verifier
@@ -660,7 +660,7 @@ test('three scripted attacks are offered, and each one changes the token', async
     expect(token, `${action} must produce a token of its own`).not.toBe(genuine);
     seen.add(token);
     await page.locator('[data-action="reset"]').click();
-    await expect(headline(result(page))).toHaveText(/Valid signature — all checks passed/);
+    await expect(headline(result(page))).toHaveText(/Valid signature — lab time checks passed/);
     expect(await currentToken(page), 'reset restores the genuine token').toBe(genuine);
   }
   expect(seen.size, 'the three attacks are three distinct forgeries').toBe(4);
@@ -769,4 +769,26 @@ test('nothing leaves the page: no third-party requests, no persisted key materia
   expect(persisted.session).toEqual([]);
   await expect(page.locator('#token-panel .notwhat')).toContainText('never persisted');
   await expect(page.locator('#token-panel .notwhat')).toContainText('Not a JWE');
+});
+
+test('an edited token waits for a new signature before showing a verdict', async ({ page }) => {
+  await page.goto('./');
+  const panel = page.locator('#result-panel');
+  const verify = page.locator('[data-action="verify"]');
+  const name = page.locator('#ta-payload');
+  await expect(panel).toContainText('Valid signature — lab time checks passed');
+  await expect(panel).toContainText('Issuer, audience, token type and authorization');
+  await verify.click();
+  const claims = JSON.parse(await name.inputValue());
+  await name.fill(JSON.stringify({ ...claims, name: 'Reader' }));
+  await expect(panel).toContainText('Draft edits are unverified');
+  await expect(panel).not.toContainText('Valid signature');
+  await expect(verify).toBeDisabled();
+  await page.locator('[data-action="resign"]').click();
+  await expect(verify).toBeEnabled();
+  await expect(panel).toContainText('Valid signature — lab time checks passed');
+  const header = page.locator('#ta-header');
+  await header.fill((await header.inputValue()) + ' ');
+  await expect(panel).toContainText('Draft edits are unverified');
+  await expect(verify).toBeDisabled();
 });

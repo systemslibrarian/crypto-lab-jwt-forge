@@ -6,7 +6,7 @@ JWT Forge is a browser playground for **JWS signature verification** — the int
 under JSON Web Tokens. It signs and verifies tokens with real WebCrypto primitives:
 **HMAC-SHA256 (HS256)**, **RSASSA-PKCS1-v1_5 (RS256)**, **ECDSA P-256 (ES256)**, and the
 unsecured **`none`** algorithm, following RFC 7515 (JWS) and RFC 7519 (JWT). The signature
-proves a token's **integrity and origin** — it is *not* encryption, so the contents stay
+authenticates a token under the selected verification key. Its contents stay
 readable by anyone. The security model is mixed: HS256 is symmetric (one shared secret),
 while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
@@ -17,9 +17,7 @@ deliberately *vulnerable* one.
 
 ## When to Use It
 
-- **Stateless service-to-service auth** — a resource server can verify a JWS token's origin
-  and integrity from a key alone, with no session lookup, because the signature binds the
-  claims to the issuer.
+- **Stateless service-to-service auth** — a resource server can check a signature without a session lookup. Its application profile must also bind the verification key to a trusted issuer and check the intended audience and token type. See [RFC 8725 §§3.8–3.12](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8).
 - **Asymmetric signing (RS256 / ES256) when verifiers must not be able to mint tokens** —
   only the issuer holds the private key; everyone else holds the public key and can verify
   but never forge.
