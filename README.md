@@ -23,8 +23,7 @@ deliberately *vulnerable* one.
   but never forge.
 - **Symmetric signing (HS256) inside a single trust domain** — when the same party issues
   and verifies and can safely share a secret, HMAC is fast and simple.
-- **ES256 over RS256 when size and speed matter** — P-256 signatures are far smaller and
-  faster to produce than 2048-bit RSA, which helps on constrained or high-volume paths.
+- **Signature size** — ES256 uses 64 signature bytes in JWS. RS256 with a 2048-bit key uses 256 bytes. Performance depends on the implementation, operation and hardware.
 - **When NOT to use it:** never reach for JWS to *hide* data — it signs, it does not encrypt
   (use JWE for confidentiality). And never accept `alg:none`, or let the token's own header
   choose the verification algorithm — that is exactly the flaw this demo exploits.
@@ -38,8 +37,15 @@ three scripted attacks (`alg:none`, RS/HS key confusion, and a silent-tamper con
 **verifier-policy** panel lets you set the accepted-algorithm allowlist, choose which key the
 verifier holds, and flip between a **Correct** and a **Vulnerable** verifier — with a
 side-by-side comparison, a step-by-step decision trace, a guided tour, and shareable scenario
-links. This demo verifies **signatures only**; it does not encrypt or decrypt anything, and
-all keys are generated in your browser per session and never leave the page.
+links. The default verifier checks the signature policy and present time claims. It does
+not encrypt or decrypt anything. Demo keys are generated in your browser for the session.
+
+The verifier accepts compact JWS with three dot-separated segments and an inline
+base64url-encoded UTF-8 JSON payload. JWS JSON serialization, detached payloads, and
+the unencoded payload option are outside this lab. Header parameters and claim names
+must be unique. The lab uses JavaScript's `JSON.parse`, which retains the last value
+for a repeated name rather than rejecting it. See [RFC 7515 §4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4)
+and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
 
 **JOSE status (November 6, 2026):** The IESG [approved draft-ietf-jose-deprecate-none-rsa15](https://datatracker.ietf.org/doc/draft-ietf-jose-deprecate-none-rsa15/), which is awaiting RFC publication. [Draft-08 §5](https://datatracker.ietf.org/doc/html/draft-ietf-jose-deprecate-none-rsa15-08#section-5) calls for JWS `none` to be disabled by default; any necessary exception must be limited to specific objects or operations, not a global setting. The `none` checkbox here is a teaching control and cannot express such a scoped exception. The draft also addresses JWE `RSA1_5` encryption, which this JWS-only lab does not implement; it does not deprecate RS256 signatures. The forged-token exercise remains intentionally available.
 
@@ -53,8 +59,12 @@ all keys are generated in your browser per session and never leave the page.
 
 ## Real-World Usage
 
-- Bearer tokens for stateless API and service-to-service authentication (OAuth 2.0 and OpenID Connect ID tokens).
-- Session and access tokens in single-page apps and mobile clients.
+- **OAuth access tokens** are presented to resource servers. An OAuth deployment can
+  issue JWT access tokens using a profile such as [RFC 9068 §4](https://www.rfc-editor.org/rfc/rfc9068.html#section-4).
+- **OpenID Connect ID tokens** convey authentication claims to the client for which
+  they were issued. The client validates that token for its own use under [OpenID Connect Core §2 and §3.1.3.7](https://openid.net/specs/openid-connect-core-1_0.html#IDTokenValidation).
+- An application that uses a signed JWT for session state needs its own token profile
+  and rules for acceptance, lifetime and replay.
 - Asymmetric signing (RS256/ES256) where one identity provider mints tokens and many resource servers verify them with the public key.
 - The `alg:none` and key-confusion bugs are a real, repeatedly rediscovered class of vulnerability in JWT libraries and deployments.
 

@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 /**
  * Functional gate: the verdicts, traces and counters this lab exists to teach.
@@ -86,6 +87,21 @@ const result = (page: Page): Locator => page.locator('#result-panel');
 const headline = (scope: Locator): Locator => scope.locator('.headline').first();
 
 // ---- 1. the genuine token ------------------------------------------------------
+
+test('ordinary verification explains format and acceptance scope', async ({ page }) => {
+  await boot(page);
+  const result = page.locator('#result-panel');
+  await expect(page.locator('#token-format-note')).toContainText('keeps the last value for a repeated name');
+  await expect(result.locator('.headline')).toContainText('lab time checks passed');
+  await expect(result).toContainText('does not validate the issuer, audience or token type');
+  await expect(result).toContainText('check for replay');
+  const scan = await new AxeBuilder({ page })
+    .include('#result-panel')
+    .include('#token-format-note')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(scan.violations).toEqual([]);
+});
 
 test('genuine RS256 token: the headline matches the token the page actually rendered', async ({ page }) => {
   await boot(page);
@@ -777,7 +793,7 @@ test('an edited token waits for a new signature before showing a verdict', async
   const verify = page.locator('[data-action="verify"]');
   const name = page.locator('#ta-payload');
   await expect(panel).toContainText('Valid signature — lab time checks passed');
-  await expect(panel).toContainText('Issuer, audience, token type and authorization');
+  await expect(panel).toContainText('does not validate the issuer, audience or token type');
   await verify.click();
   const claims = JSON.parse(await name.inputValue());
   await name.fill(JSON.stringify({ ...claims, name: 'Reader' }));

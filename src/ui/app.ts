@@ -516,7 +516,7 @@ function buildSummary(): string {
 }
 
 function renderResultPanel(): void {
-  const scopeNote = '<p class="hint">The Correct verifier checks the signature policy and present time claims. Issuer, audience, token type and authorization are application policy outside this demo.</p>';
+  const scopeNote = '<p class="hint">The Correct verifier checks the signature policy and present time claims. This lab does not validate the issuer, audience or token type, check for replay, or decide what the token holder may access.</p>';
   const panel = root.querySelector('#result-panel')!;
   const r = state.result;
   if (!r) {
@@ -989,6 +989,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       </header>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
+      <p class="hint" id="token-format-note">The verifier reads compact JWS with an inline base64url-encoded JSON payload. Use unique names in the header and claims. The parser keeps the last value for a repeated name.</p>
       <section class="panel" id="policy-panel"></section>
       <section class="panel" id="result-panel"></section>
       <section class="panel" id="attacks">
