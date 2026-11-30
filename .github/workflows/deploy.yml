@@ -18,9 +18,6 @@ concurrency:
   cancel-in-progress: true
 
 # Scope the focused checks to this push of the reviewed lesson.
-env:
-  REVIEWED_FIX: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '4b2d729b44b5ab04ed787b199681a1a9a8ea9585' }}
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -29,47 +26,19 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Verify the reviewed application commit
-        if: env.REVIEWED_FIX == 'true'
-        run: |
-          test "$(git rev-parse HEAD^)" = '4b2d729b44b5ab04ed787b199681a1a9a8ea9585'
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)README.md' ':(exclude)src/ui/app.ts' ':(exclude)src/jwt/verifyCorrect.ts' ':(exclude)e2e/claims.spec.ts'
-          sha256sum --check <<'SUMS'
-          710e600bd6991059971da328551e27a45ac8a7457fabae4a502bc131082428cb  README.md
-          438e96bc6c0aa44fbb65df3a97bcd6b637f7ac250d44fb2fcc7782b39b5e4a18  src/ui/app.ts
-          86d0ca759952cb35e6e642dd53f562bf1be4594fb6f4266ad581dd1b385577d5  src/jwt/verifyCorrect.ts
-          75c034de03cb050c6ef91f912184ecb937364103037277b19a8a5d0b89a4951b  e2e/claims.spec.ts
-          SUMS
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Test the reviewed lesson correction
-        if: env.REVIEWED_FIX == 'true'
-        run: npx --no-install vitest run src/jwt/base64url.test.ts src/jwt/claims.test.ts src/ui/app.test.ts -t 'base64url|NumericDate|retires the previous verdict|claim validation|validateClaims'
       - name: Run the standard test suite
-        if: env.REVIEWED_FIX != 'true'
         run: npm test
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      # One Playwright run covers both e2e specs: claims.spec.ts (the verdicts,
-      # attacks and counters this lab teaches) and a11y.spec.ts (axe WCAG A/AA).
-      - name: Check the corrected student activity
-        if: env.REVIEWED_FIX == 'true'
-        run: npx --no-install playwright test e2e/claims.spec.ts -g 'ordinary verification|genuine RS256 token|an edited token waits'
       - name: Browser gate (functional claims + axe WCAG A/AA)
-        if: env.REVIEWED_FIX != 'true'
         run: npm run test:e2e
       - uses: actions/configure-pages@v6
-      - name: Compare the complete site with the tested build
-        if: env.REVIEWED_FIX == 'true'
-        working-directory: dist
-        run: |
-          set -euo pipefail
-          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = '541bbd2fb10caaa0367722031a3843839f9dbee89d454fce6e7140002fa12da0'
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
