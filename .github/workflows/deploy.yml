@@ -48,53 +48,18 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
-      - name: Confirm the approved JWT teaching correction
-        id: jwt-panel-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
-             [[ "$(git rev-parse HEAD^)" == '484862c01539dcd06cdef8b1d82b981fc1c3d195' ]]; then
-            contents=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$contents" = '6c699f133122fc522d8e55a479f0ae85181996f579cfbeb785e995153f142377'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Run the standard test suite
-        if: steps.jwt-panel-publication.outputs.approved != 'true'
         run: npm test
-      - name: Run JWT time checks, parsing and genuine-signature checks
-        if: steps.jwt-panel-publication.outputs.approved == 'true'
-        run: |
-          npx vitest run src/jwt/claims.test.ts src/jwt/base64url.test.ts
-          npx vitest run src/jwt/verify.test.ts -t 'accepts genuine tokens'
       - run: npm run build
       - name: Install Playwright browser
-        if: steps.jwt-panel-publication.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
-      - name: Install Chromium only for the focused browser check
-        if: steps.jwt-panel-publication.outputs.approved == 'true'
-        run: npx playwright install chromium
       - name: Browser gate (functional claims + axe WCAG A/AA)
-        if: steps.jwt-panel-publication.outputs.approved != 'true'
         run: npm run test:e2e
-      - name: Signed-token scope, copied result, time boundary and accessibility
-        if: steps.jwt-panel-publication.outputs.approved == 'true'
-        run: npx playwright test e2e/claims.spec.ts --workers=1 --grep 'ordinary verification explains format|genuine RS256 token|exact expiry and malformed NumericDate'
-      - name: Verify every reviewed production file
-        if: steps.jwt-panel-publication.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          6c63b96e994fd0712b8ed9a1232dba2bbf0d36b59b7cd977d289f279feb767b6  dist/assets/index-ayYqQbmt.js
-          980385ea0a07231a90bfe7d21db7ba7d4fb1778e3809cd288cc9ba8940e2de32  dist/assets/index-xEs7V6Ks.css
-          12b7e771ad5549a8885e6447f07fb4e6115b7f356202c72a84e930de48bb52cb  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
