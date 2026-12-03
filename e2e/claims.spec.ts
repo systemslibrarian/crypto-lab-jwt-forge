@@ -88,15 +88,27 @@ const headline = (scope: Locator): Locator => scope.locator('.headline').first()
 
 // ---- 1. the genuine token ------------------------------------------------------
 
-test('ordinary verification explains format and acceptance scope', async ({ page }) => {
+test('ordinary verification explains format and acceptance scope', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await boot(page);
   const result = page.locator('#result-panel');
   await expect(page.locator('#token-format-note')).toContainText('keeps the last value for a repeated name');
+  await expect(page.getByRole('button', { name: '✓ Hardened demo' })).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('.headline')).toContainText('lab time checks passed');
   await expect(result).toContainText('does not validate the issuer, audience or token type');
   await expect(result).toContainText('check for replay');
+  await result.getByRole('button', { name: 'Copy summary' }).click();
+  const summary = await page.evaluate(() => navigator.clipboard.readText());
+  expect(summary).toContain('Verifier: Hardened demo verifier');
+  expect(summary).toContain('does not validate the issuer, audience or token type');
+  await result.getByRole('button', { name: /Compare both side by side/ }).click();
+  await expect(result.getByRole('heading', { name: '✓ Hardened demo verifier' })).toBeVisible();
+  await result.getByRole('button', { name: 'Copy summary' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Hardened demo verifier: ACCEPT');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('does not validate the issuer, audience or token type');
   const scan = await new AxeBuilder({ page })
     .include('#result-panel')
+    .include('#policy-panel')
     .include('#token-format-note')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -113,7 +125,7 @@ test('genuine RS256 token: the headline matches the token the page actually rend
   expect(header.alg).toBe('RS256');
   expect(sig).not.toBe('');
   expect(await statusValue(result(page), 'Token claimed alg')).toBe(String(header.alg));
-  expect(await statusValue(result(page), 'Verifier mode')).toContain('Correct');
+  expect(await statusValue(result(page), 'Verifier mode')).toContain('Hardened demo');
 
   await expect(headline(result(page))).toHaveText(/Valid signature — lab time checks passed/);
   await expect(result(page).locator('.banner').first()).toHaveClass(/valid/);
@@ -182,7 +194,7 @@ test('alg:none is REFUSED by the correct verifier, naming the invariant that cau
 
   // Same token bytes — only the verifier changed.
   expect(await currentToken(page)).toBe(forged);
-  expect(await statusValue(result(page), 'Verifier mode')).toContain('Correct');
+  expect(await statusValue(result(page), 'Verifier mode')).toContain('Hardened demo');
   expect(await statusValue(result(page), 'Invariant that caught it')).toBe(
     'alg not in allowlist (invariant #1)',
   );
@@ -265,7 +277,7 @@ test('key confusion is REFUSED by the correct verifier, and both verdicts show s
   await expect(cols).toHaveCount(2);
   const correct = cols.nth(0);
   const vulnerable = cols.nth(1);
-  await expect(correct.locator('.col-title')).toHaveText(/Correct verifier/);
+  await expect(correct.locator('.col-title')).toHaveText(/Hardened demo verifier/);
   await expect(vulnerable.locator('.col-title')).toHaveText(/Vulnerable verifier/);
 
   await expect(headline(correct)).toHaveText(/REJECTED AS EXPECTED/);
@@ -279,7 +291,7 @@ test('key confusion is REFUSED by the correct verifier, and both verdicts show s
 
   // The screen-reader summary must agree with the two banners.
   await expect(result(page).locator('.sr-only[role="status"]')).toHaveText(
-    'Correct verifier rejects; Vulnerable verifier accepts and is fooled.',
+    'Hardened demo verifier rejects; Vulnerable verifier accepts and is fooled.',
   );
 
   await traceStats(correct);
@@ -332,7 +344,7 @@ test('silent tamper is refused by BOTH verifiers — the control that proves the
     /signature does not verify under the held RsaPublicKey/,
   );
   await expect(headline(result(page))).toHaveText(/REJECTED AS EXPECTED/);
-  expect(await statusValue(result(page), 'Verifier mode')).toContain('Correct');
+  expect(await statusValue(result(page), 'Verifier mode')).toContain('Hardened demo');
   expect(await statusValue(result(page), 'Signature check')).toBe('⚠ invalid');
 
   // And side by side, so "rejected everywhere" is visible in one shot.
@@ -344,7 +356,7 @@ test('silent tamper is refused by BOTH verifiers — the control that proves the
   expect(await statusValue(cols.nth(0), 'Signature')).toBe('⚠ invalid');
   expect(await statusValue(cols.nth(1), 'Signature')).toBe('⚠ invalid');
   await expect(result(page).locator('.sr-only[role="status"]')).toHaveText(
-    'Correct verifier rejects; Vulnerable verifier rejects.',
+    'Hardened demo verifier rejects; Vulnerable verifier rejects.',
   );
 });
 

@@ -10,7 +10,7 @@ authenticates a token under the selected verification key. Its contents stay
 readable by anyone. The security model is mixed: HS256 is symmetric (one shared secret),
 while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
-confusion — concrete, by running the same forged token against a *correct* verifier and a
+confusion — concrete, by running the same forged token against a *hardened demo* verifier and a
 deliberately *vulnerable* one.
 
 > **Scope.** Not production crypto — a teaching demo. The signature operations are real, but the lab deliberately includes vulnerable verification paths and does not implement a complete authentication or authorization system. Use invented data and a maintained, reviewed JWT library for deployments.
@@ -35,7 +35,7 @@ deliberately *vulnerable* one.
 Decode and inspect a token, mutate its header and claims, swap its algorithm, and launch
 three scripted attacks (`alg:none`, RS/HS key confusion, and a silent-tamper control). A
 **verifier-policy** panel lets you set the accepted-algorithm allowlist, choose which key the
-verifier holds, and flip between a **Correct** and a **Vulnerable** verifier — with a
+verifier holds, and flip between a **Hardened demo** and a **Vulnerable** verifier — with a
 side-by-side comparison, a step-by-step decision trace, a guided tour, and shareable scenario
 links. The default verifier checks the signature policy and present time claims. It does
 not encrypt or decrypt anything. Demo keys are generated in your browser for the session.

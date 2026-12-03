@@ -39,7 +39,7 @@ export async function attackKeyConfusion(
       whyItPassed:
         'claimed alg = HS256  →  verifier runs HMAC with key bytes = RSA public-key PEM  →  attacker MACed with the SAME public PEM  →  MACs match  →  accepted.',
       correctDefense:
-        'The Correct verifier expects RS256 and holds an RsaPublicKey. HS256 is not in its allowlist, and an RsaPublicKey is type-incompatible with the HMAC path, so confusion is unrepresentable.',
+        'The hardened demo verifier expects RS256 and holds an RsaPublicKey. HS256 is not in its allowlist, and an RsaPublicKey is type-incompatible with the HMAC path, so confusion is unrepresentable.',
       detail: [
         'The HMAC secret IS the public key — a value anyone can read:',
         pemPreview,

@@ -28,7 +28,7 @@ export function attackAlgNone(baseToken: string): AttackResult {
       whyItPassed:
         'claimed alg = "none"  →  verifier picks the "none" routine  →  no signature is verified  →  the escalated admin:true claim is trusted.',
       correctDefense:
-        'The Correct verifier requires "none" to be on an explicit allowlist. It is not, so the token is rejected before any routine is chosen.',
+        'The hardened demo verifier requires "none" to be on an explicit allowlist. It is not, so the token is rejected before any routine is chosen.',
       detail: [
         'Signature segment is empty (the token ends in a single trailing dot).',
         'Payload was modified to admin:true / role:admin.',

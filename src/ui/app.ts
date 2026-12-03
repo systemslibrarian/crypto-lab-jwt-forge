@@ -43,6 +43,9 @@ let state: State;
 let root: HTMLElement;
 let verificationRevision = 0;
 
+const hardenedVerifierLabel = 'Hardened demo verifier';
+const verifierScope = 'The hardened demo verifier checks the signature policy and present time claims. This lab does not validate the issuer, audience or token type, check for replay, or decide what the token holder may access.';
+
 function hasDrafts(): boolean {
   return state.draftHeader !== undefined || state.draftPayload !== undefined;
 }
@@ -356,8 +359,8 @@ function renderPolicyPanel(): void {
     <h2>2 · Verifier policy <span class="tip" title="The conceptual heart: the application — not the token — decides what is acceptable.">ⓘ</span></h2>
     <p class="hint">${
       state.mode === 'correct'
-        ? `The <strong>Correct</strong> verifier never reads the token's <code>alg</code> to choose a routine. The application sets the policy below; the token is judged against it.`
-        : `The <strong>Vulnerable</strong> verifier ignores the policy below: it reads the token's <code>alg</code> to choose its routine and never consults this allowlist. Switch to Correct to see the policy actually enforced.`
+        ? `The <strong>Hardened demo</strong> verifier never reads the token's <code>alg</code> to choose a routine. The application sets the policy below; the token is judged against it.`
+        : `The <strong>Vulnerable</strong> verifier ignores the policy below: it reads the token's <code>alg</code> to choose its routine and never consults this allowlist. Switch to the hardened demo to see the policy actually enforced.`
     }</p>
 
     <fieldset id="alg-fieldset" class="${state.flashPolicy ? 'flash' : ''}">
@@ -375,7 +378,7 @@ function renderPolicyPanel(): void {
       <legend>Verifier implementation</legend>
       <div class="mode-toggle">
         <div class="seg" role="group" aria-label="Verifier mode">
-          <button data-action="mode" data-mode="correct" aria-pressed="${state.mode === 'correct'}">✓ Correct</button>
+          <button data-action="mode" data-mode="correct" aria-pressed="${state.mode === 'correct'}">✓ Hardened demo</button>
           <button data-action="mode" data-mode="vulnerable" aria-pressed="${state.mode === 'vulnerable'}">⚠ Vulnerable</button>
         </div>
         <span class="hint" style="margin:0">Flip this and re-run the same token — that's the “aha”.</span>
@@ -467,7 +470,7 @@ function causalBlock(): string {
       <div class="chain">${esc(ex.whyItPassed)}</div>
       <ul>
         <li><strong>Verifier mistake:</strong> ${esc(ex.verifierMistake)}</li>
-        <li><strong>Correct verifier defends by:</strong> ${esc(ex.correctDefense)}</li>
+        <li><strong>Hardened demo verifier defends by:</strong> ${esc(ex.correctDefense)}</li>
         ${(ex.detail ?? []).map((d) => `<li><code>${esc(d)}</code></li>`).join('')}
       </ul>
     </div>`;
@@ -502,21 +505,22 @@ function buildSummary(): string {
   if (state.compareResults) {
     const c = state.compareResults.correct;
     const v = state.compareResults.vulnerable;
-    lines.push(`Correct verifier:    ${c.decision.toUpperCase()} — ${c.reason}`);
+    lines.push(`${hardenedVerifierLabel}: ${c.decision.toUpperCase()} — ${c.reason}`);
     lines.push(`Vulnerable verifier: ${v.decision.toUpperCase()}${v.systemIntegrity === 'fooled' ? ' (FOOLED)' : ''} — ${v.reason}`);
   } else {
-    lines.push(`Verifier: ${state.mode}`);
+    lines.push(`Verifier: ${state.mode === 'correct' ? hardenedVerifierLabel : 'Vulnerable verifier'}`);
     lines.push(`Decision: ${r.decision.toUpperCase()}${r.systemIntegrity === 'fooled' ? ' (FOOLED)' : ''}`);
     lines.push(`Signature: ${r.signature}; Claims: ${r.claims}`);
     lines.push(`Reason: ${r.reason}`);
     if (r.invariantTriggered) lines.push(`Invariant: ${r.invariantTriggered}`);
   }
   if (state.explanation) lines.push(`Why: ${state.explanation.whyItPassed}`);
+  lines.push(verifierScope);
   return lines.join('\n');
 }
 
 function renderResultPanel(): void {
-  const scopeNote = '<p class="hint">The Correct verifier checks the signature policy and present time claims. This lab does not validate the issuer, audience or token type, check for replay, or decide what the token holder may access.</p>';
+  const scopeNote = `<p class="hint">${verifierScope}</p>`;
   const panel = root.querySelector('#result-panel')!;
   const r = state.result;
   if (!r) {
@@ -526,13 +530,13 @@ function renderResultPanel(): void {
 
   if (state.compareResults) {
     const { correct, vulnerable } = state.compareResults;
-    const srSummary = `Correct verifier ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
+    const srSummary = `${hardenedVerifierLabel} ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
     panel.innerHTML = `
       <h2>3 · Result — side by side</h2>${scopeNote}
       <p class="sr-only" role="status" aria-live="polite">${esc(srSummary)}</p>
       <p class="hint">Same token, same policy, both verifiers. The difference is entirely in the implementation.</p>
       <div class="compare-grid">
-        ${renderResultColumn(correct, '✓ Correct verifier')}
+        ${renderResultColumn(correct, `✓ ${hardenedVerifierLabel}`)}
         ${renderResultColumn(vulnerable, '⚠ Vulnerable verifier')}
       </div>
       ${causalBlock()}
@@ -550,7 +554,7 @@ function renderResultPanel(): void {
     : '';
   const contrastMode = state.mode === 'correct' ? 'vulnerable' : 'correct';
   const contrastLabel =
-    contrastMode === 'correct' ? '▶ Now try the Correct verifier' : '▶ Now try the Vulnerable verifier';
+    contrastMode === 'correct' ? '▶ Now try the hardened demo verifier' : '▶ Now try the Vulnerable verifier';
 
   panel.innerHTML = `
     <h2>3 · Result</h2>${scopeNote}
@@ -565,7 +569,7 @@ function renderResultPanel(): void {
       ${pill('Signature check', r.signature)}
       ${pill('Claim check (exp/nbf)', r.claims)}
       ${r.claimDetail ? `<div class="status-row"><span class="k">Claim detail</span><span>${esc(r.claimDetail)}</span></div>` : ''}
-      <div class="status-row"><span class="k">Verifier mode</span><span>${state.mode === 'correct' ? '✓ Correct' : '⚠ Vulnerable'}</span></div>
+      <div class="status-row"><span class="k">Verifier mode</span><span>${state.mode === 'correct' ? '✓ Hardened demo' : '⚠ Vulnerable'}</span></div>
       <div class="status-row"><span class="k">Token claimed alg</span><span>${esc(String(r.claimedAlg ?? '—'))}</span></div>
       ${invariantLine}
     </div>
@@ -705,8 +709,8 @@ function setForgeryScene(scenario: ScenarioCode): void {
 
 const tourSteps: TourStep[] = [
   {
-    title: 'Start with a genuine, valid token',
-    body: 'This RS256 token was signed with the real private key. The Correct verifier accepts it — calm green. Notice the decision trace passes every step.',
+    title: 'Start with a genuine, signed token',
+    body: 'This RS256 token was signed with the real private key. The hardened demo verifier accepts its signature and time claims. The application still needs to check issuer, audience and how the token may be used.',
     setup: () => {
       state.currentToken = state.baseToken;
       state.explanation = undefined;
@@ -737,8 +741,8 @@ const tourSteps: TourStep[] = [
     },
   },
   {
-    title: 'Lesson 2 — same token, the Correct verifier',
-    body: 'Identical token. The Correct verifier checks its allowlist first: "none" is not on it, so it never even chooses a routine. REJECTED AS EXPECTED (green). The trace shows exactly where it stops.',
+    title: 'Lesson 2 — same token, the hardened demo verifier',
+    body: 'Identical token. The hardened demo verifier checks its allowlist first: "none" is not on it, so it never even chooses a routine. REJECTED AS EXPECTED (green). The trace shows exactly where it stops.',
     setup: () => {
       const r = attackAlgNone(state.baseToken);
       state.currentToken = r.forgedToken;
@@ -759,8 +763,8 @@ const tourSteps: TourStep[] = [
     },
   },
   {
-    title: 'Lesson 3 — same token, the Correct verifier',
-    body: 'The Correct verifier expects RS256 and holds an RsaPublicKey. HS256 is not allowlisted, and an RSA public key is type-incompatible with the HMAC path — confusion is literally unrepresentable. Rejected (green).',
+    title: 'Lesson 3 — same token, the hardened demo verifier',
+    body: 'The hardened demo verifier expects RS256 and holds an RsaPublicKey. HS256 is not allowlisted, and an RSA public key is type-incompatible with the HMAC path — confusion is literally unrepresentable. Rejected (green).',
     setup: async () => {
       const r = await attackKeyConfusion(state.baseToken, state.keys.rsaPublicKeyPem);
       state.currentToken = r.forgedToken;
@@ -979,7 +983,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
         <div class="cl-hero-main">
           <h1 class="cl-hero-title">JWT Forge</h1>
           <p class="cl-hero-sub">JWS/JWT · alg:none · RS/HS confusion</p>
-          <p class="cl-hero-desc">Decode a token, swap its <code>alg</code>, and run the two classic structural forgeries against a Correct verifier and a deliberately Vulnerable one, side by side.</p>
+          <p class="cl-hero-desc">Decode a token, swap its <code>alg</code>, and run the two classic structural forgeries against a hardened demo verifier and a deliberately Vulnerable one, side by side.</p>
           <p class="cl-hero-desc"><strong>Teaching demo, not a production JWT library. Real signatures and deliberately vulnerable verification paths; use only invented tokens and data.</strong></p>
         </div>
         <aside class="cl-hero-why" aria-label="Why it matters">
@@ -995,7 +999,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       <section class="panel" id="attacks">
         <h2>Attack launchers</h2>
         <p class="hint">Each scripts the forgery and a realistic verifier state, runs the Vulnerable verifier,
-          then offers a one-click switch to the Correct verifier.</p>
+          then offers a one-click switch to the hardened demo verifier.</p>
         <div class="launchers">
           <div class="launcher-card">
             <h3>alg:none</h3>
