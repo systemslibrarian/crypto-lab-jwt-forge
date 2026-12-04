@@ -73,7 +73,7 @@ function buildPolicy(): VerifierPolicy {
   return {
     acceptedAlgs: state.acceptedAlgs,
     keys: [heldKeyWrapper()],
-    nowSeconds: Math.floor(Date.now() / 1000),
+    nowSeconds: Date.now() / 1000,
   };
 }
 

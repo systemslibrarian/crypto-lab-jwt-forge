@@ -544,7 +544,7 @@ test('an expired token reports a VALID signature and INVALID claims, with number
   expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe('⚠ invalid');
 
   const detail = await statusValue(result(page), 'Claim detail');
-  const m = detail.match(/exp=(\d+) <= now=(\d+)/);
+  const m = detail.match(/exp=(\d+) <= now=(\d+(?:\.\d+)?)/);
   expect(m, `claim detail should print both clocks, got: ${detail}`).not.toBeNull();
   const [, expStr, nowStr] = m!;
   expect(Number(expStr), 'the exp echoed back is the one we signed').toBe(pastExp);
@@ -575,6 +575,27 @@ test('exact expiry and malformed NumericDate reject after real signing without c
     const signed = decodeToken(await currentToken(page));
     expect(signed.claims[name]).toEqual((timeClaims as Record<string, unknown>)[name]);
   }
+});
+
+test('fractional NumericDate uses the browser clock without rounding down', async ({ page }) => {
+  await page.addInitScript(() => { Date.now = () => 1_000_750; });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await boot(page);
+  for (const example of [
+    { claims: { exp: 1000.5 }, detail: 'exp=1000.5 <= now=1000.75', status: '⚠ invalid' },
+    { claims: { nbf: 1000.75 }, detail: 'Time bounds checked: nbf.', status: '✓ valid' },
+    { claims: { nbf: 1000.8 }, detail: 'nbf=1000.8 > now=1000.75', status: '⚠ invalid' },
+  ]) {
+    await openDecoded(page);
+    await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'fictional-student', ...example.claims }));
+    await page.locator('[data-action="resign"]').click();
+    await expect.poll(() => statusValue(result(page), 'Claim detail')).toContain(example.detail);
+    expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
+    expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe(example.status);
+  }
+  const scan = await new AxeBuilder({ page }).include('#result-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
 });
 
 test('the token editor fails closed on bad JSON and on an unsignable alg', async ({ page }) => {
