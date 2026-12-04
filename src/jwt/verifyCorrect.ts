@@ -216,7 +216,7 @@ export async function verifyCorrect(
     decision: claimCheck.status === 'valid' ? 'accept' : 'reject',
     reason:
       claimCheck.status === 'valid'
-        ? `valid ${claimedAlg} signature; lab time checks passed`
+        ? `valid ${claimedAlg} signature; accepted by the lab policy`
         : `signature is valid but ${claimCheck.detail}`,
     signature: 'valid',
     claims: claimCheck.status,

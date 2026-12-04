@@ -359,7 +359,7 @@ function renderPolicyPanel(): void {
     <h2>2 · Verifier policy <span class="tip" title="The conceptual heart: the application — not the token — decides what is acceptable.">ⓘ</span></h2>
     <p class="hint">${
       state.mode === 'correct'
-        ? `The <strong>Hardened demo</strong> verifier never reads the token's <code>alg</code> to choose a routine. The application sets the policy below; the token is judged against it.`
+        ? `The <strong>Hardened demo</strong> verifier checks the claimed <code>alg</code> against the application’s allowlist and matches it to a configured key. The key’s type determines the signature routine.`
         : `The <strong>Vulnerable</strong> verifier ignores the policy below: it reads the token's <code>alg</code> to choose its routine and never consults this allowlist. Switch to the hardened demo to see the policy actually enforced.`
     }</p>
 
@@ -396,10 +396,11 @@ function renderPolicyPanel(): void {
       <summary>Real-world defense rules (what these invariants mean in production)</summary>
       <ol>
         <li><strong>Never derive accepted algorithms from the token header.</strong> The application supplies the allowlist; the token does not get to name its own algorithm.</li>
-        <li><strong>Bind each key to exactly the algorithms it may verify.</strong> An RSA public key must never be reachable from an HMAC code path — enforce it with types, not discipline.</li>
+        <li><strong>Bind each key to one algorithm and enforce that binding whenever the key is used.</strong> An RSA public key must never be reachable from an HMAC code path — enforce it with types, not discipline.</li>
         <li><strong>Disable <code>none</code> by default.</strong> Only an explicitly required unsecured JWS for a specific object or operation may be considered; do not enable it globally. This demo's checkbox is for teaching, not a production exception policy.</li>
         <li><strong>Reject before claims are trusted.</strong> Validate the signature first; check <code>exp</code>/<code>nbf</code> separately and never conflate "valid signature" with "valid token".</li>
       </ol>
+      <p class="hint"><strong>Audience example.</strong> The library’s catalog token may have a valid signature, but the renewals service must reject it if its audience names only the catalog. That check belongs to the relying service and is outside this lab’s verdict. <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.9">RFC 8725 §3.9</a>.</p>
     </details>
 
     <p class="notwhat">Not in scope: brute-forcing the HS256 secret. That's password strength, not a JWT structural flaw.</p>`;
@@ -435,7 +436,7 @@ function bannerParts(r: VerifyResult): { cls: string; icon: string; headline: st
     if (r.signature === 'not-checked') {
       return { cls: 'forged', icon: '⚠', headline: 'ACCEPTED UNSECURED — NO SIGNATURE WAS CHECKED' };
     }
-    return { cls: 'valid', icon: '✓', headline: 'Valid signature — lab time checks passed' };
+    return { cls: 'valid', icon: '✓', headline: 'Valid signature — accepted by the lab policy' };
   }
   return { cls: 'rejected', icon: '✓', headline: state.explanation ? 'REJECTED AS EXPECTED' : 'Rejected' };
 }
@@ -507,11 +508,14 @@ function buildSummary(): string {
     const v = state.compareResults.vulnerable;
     lines.push(`${hardenedVerifierLabel}: ${c.decision.toUpperCase()} — ${c.reason}`);
     lines.push(`Vulnerable verifier: ${v.decision.toUpperCase()}${v.systemIntegrity === 'fooled' ? ' (FOOLED)' : ''} — ${v.reason}`);
+    if (c.claimDetail) lines.push(`Hardened demo time-claim policy: ${c.claimDetail}`);
+    if (v.claimDetail) lines.push(`Vulnerable verifier time-claim policy: ${v.claimDetail}`);
   } else {
     lines.push(`Verifier: ${state.mode === 'correct' ? hardenedVerifierLabel : 'Vulnerable verifier'}`);
     lines.push(`Decision: ${r.decision.toUpperCase()}${r.systemIntegrity === 'fooled' ? ' (FOOLED)' : ''}`);
     lines.push(`Signature: ${r.signature}; Claims: ${r.claims}`);
     lines.push(`Reason: ${r.reason}`);
+    if (r.claimDetail) lines.push(`Time-claim policy: ${r.claimDetail}`);
     if (r.invariantTriggered) lines.push(`Invariant: ${r.invariantTriggered}`);
   }
   if (state.explanation) lines.push(`Why: ${state.explanation.whyItPassed}`);

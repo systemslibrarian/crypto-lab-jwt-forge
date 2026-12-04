@@ -38,5 +38,9 @@ export function validateClaims(claims: JwtClaims, nowSeconds: number): ClaimChec
       detail: `token not yet valid: nbf=${claims.nbf} > now=${nowSeconds}`,
     };
   }
-  return { status: 'valid', detail: 'exp/nbf within range (or absent)' };
+  const checked = ['exp', 'nbf'].filter(name => Object.prototype.hasOwnProperty.call(claims, name));
+  const detail = checked.length
+    ? `Time bounds checked: ${checked.join(', ')}.`
+    : 'No exp or nbf claim was present. The lab permits both to be absent.';
+  return { status: 'valid', detail };
 }
