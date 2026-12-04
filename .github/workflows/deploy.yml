@@ -48,55 +48,18 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
-      - name: Check authorization for this single Pages publish
-        id: scoped-release
-        run: |
-          set -euo pipefail
-          parent=$(git rev-parse --verify HEAD^)
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 && "$parent" == '547becbc552b8e337bdfd6c2efc0a9d374566272' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = 'bf2958e352e9cbf4fae081cda3da9285e2960abbf1f163ee643edbcd73bb8964'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci
       - name: Run the standard test suite
-        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
       - run: npm run build
       - name: Install Playwright browser
-        run: |
-          if [[ "${{ steps.scoped-release.outputs.approved }}" == true ]]; then
-            npx playwright install chromium
-          else
-            npx playwright install --with-deps chromium
-          fi
+        run: npx playwright install --with-deps chromium
       - name: Browser gate (functional claims + axe WCAG A/AA)
-        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:e2e
-      - name: Check ordinary classroom vectors and computations
-        if: steps.scoped-release.outputs.approved == 'true'
-        run: >-
-          npm test -- src/jwt/claims.test.ts src/jwt/base64url.test.ts
-      - name: Check the revised lesson and ordinary controls in Chromium
-        if: steps.scoped-release.outputs.approved == 'true'
-        run: >-
-          npx playwright test e2e/claims.spec.ts --grep 'ordinary verification explains|genuine RS256 token|signed token without time bounds|an expired token|exact expiry and malformed|an edited token waits|malformed pasted' --workers=1
-      - name: Verify every file in the reviewed Pages build
-        if: steps.scoped-release.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          2666e6c5a9a67288f93d510bef73f5d53519b3cb93c17c3d44d20494ad392555  dist/assets/index-BbzeeBqj.js
-          980385ea0a07231a90bfe7d21db7ba7d4fb1778e3809cd288cc9ba8940e2de32  dist/assets/index-xEs7V6Ks.css
-          4b4961c0487632844c35c4997657505bcd2e7bf220098b6333799a3bbd7697dc  dist/index.html
-          SHA256
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
-
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
