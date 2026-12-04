@@ -53,44 +53,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Confirm this reviewed lesson and release
-        id: lesson-scope
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
-             [[ "$(git rev-parse HEAD^)" == '50fdc2031c6b59e3f55aab564646164c41d4b773' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = '1a0ab71e7f1b6dec8b4f13ad7d3880c7554fe5b6346a4c89e748352211b6dbd3'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Standard unit tests
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm test
-      - name: Check reviewed lesson formulas and fixtures
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          npx vitest run src/jwt/claims.test.ts src/jwt/base64url.test.ts
+      - name: Run the standard test suite
+        run: npm test
       - run: npm run build
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
-      - name: Standard browser claims and accessibility
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm run test:e2e
-      - name: Check the reviewed classroom paths and artifact checksum
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          npx playwright test e2e/claims.spec.ts --grep 'ordinary verification|signed token without time bounds|genuine RS256 token|an expired token|exact expiry|fractional NumericDate'
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          225b0a9421f91300eb015a6fc854191a215888e98915369229896852eefcff28  dist/assets/index-Cj4FO9KC.js
-          980385ea0a07231a90bfe7d21db7ba7d4fb1778e3809cd288cc9ba8940e2de32  dist/assets/index-xEs7V6Ks.css
-          01f165bf5953771568c9a1e2fa4278423a499e6effc4e70ad8a0ae2917f57f50  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+      - name: Browser gate (functional claims + axe WCAG A/AA)
+        run: npm run test:e2e
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
