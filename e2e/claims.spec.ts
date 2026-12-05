@@ -835,7 +835,8 @@ test('nothing leaves the page: no third-party requests, no persisted key materia
   }));
   expect(persisted.local.filter((k) => k !== 'theme'), 'only the theme preference is stored').toEqual([]);
   expect(persisted.session).toEqual([]);
-  await expect(page.locator('#token-panel .notwhat')).toContainText('never persisted');
+  await expect(page.locator('#token-panel .notwhat')).toContainText('Session keys stay in memory');
+  await expect(page.locator('#token-panel .notwhat')).toContainText('contains the complete token');
   await expect(page.locator('#token-panel .notwhat')).toContainText('Not a JWE');
 });
 
@@ -859,6 +860,44 @@ test('an edited token waits for a new signature before showing a verdict', async
   await header.fill((await header.inputValue()) + ' ');
   await expect(panel).toContainText('Draft edits are unverified');
   await expect(verify).toBeDisabled();
+});
+
+test('sharing a classroom token explains what is copied and leaves the address alone', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await boot(page);
+  await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'classroom-reader' }));
+  await page.locator('[data-action="resign"]').click();
+  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  const token = await currentToken(page);
+  const startingUrl = page.url();
+  const share = result(page).locator('[data-action="share"]');
+  await share.click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(page.url()).toBe(startingUrl);
+  const fragment = new URL(link).hash.slice('#s='.length);
+  const descriptor = JSON.parse(Buffer.from(fragment, 'base64url').toString('utf8'));
+  expect(descriptor.t).toBe(token);
+  expect(decodeToken(descriptor.t).claims.sub).toBe('classroom-reader');
+  await expect(share).toHaveAccessibleDescription(/complete token, including its readable claims/i);
+  await expect(result(page).locator('#share-status')).toHaveText('Link copied.');
+  await expect(share).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#result-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+test('denied classroom token clipboard access reports failure and leaves the address alone', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard denied'); };
+  });
+  await boot(page);
+  await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'classroom-reader' }));
+  await page.locator('[data-action="resign"]').click();
+  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  const startingUrl = page.url();
+  await result(page).locator('[data-action="share"]').click();
+  await expect(result(page).locator('#share-status')).toHaveText('Clipboard unavailable. The link was not copied.');
+  expect(page.url()).toBe(startingUrl);
 });
 
 test('the decoded viewer distinguishes a missing signature from an unsecured declaration', async ({ page }) => {

@@ -41,6 +41,9 @@ verifier holds, and flip between a **Hardened demo** and a **Vulnerable** verifi
 side-by-side comparison, a step-by-step decision trace, a guided tour, and shareable scenario
 links. The default verifier checks the signature policy and present time claims. It does
 not encrypt or decrypt anything. Demo keys are generated in your browser for the session.
+A copied link for a pasted or re-signed token contains the complete token, including
+readable claims. Share only invented data. The signing key stays in its original session,
+so the recipient's verifier will generally reject that token's signature.
 
 The verifier accepts compact JWS with three dot-separated segments and an inline
 base64url-encoded UTF-8 JSON payload. JWS JSON serialization, detached payloads, and

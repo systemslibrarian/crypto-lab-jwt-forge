@@ -291,7 +291,7 @@ function renderTokenPanel(): void {
     <h2>1 · Token <span class="tip" title="The compact JWS under inspection.">ⓘ</span></h2>
     <div class="tabs" role="tablist" aria-label="Token views">${tabs}</div>
     <div role="tabpanel" aria-label="${state.view} view">${body}</div>
-    <p class="notwhat">Not a JWE: this is JWS (signatures), not encryption — contents are readable by anyone. Keys &amp; tokens are generated in memory per session and never persisted.</p>`;
+    <p class="notwhat">Not a JWE: this is JWS (signatures), not encryption — contents are readable by anyone. Session keys stay in memory. A copied link for a custom token contains the complete token.</p>`;
 }
 
 function renderDiff(): string {
@@ -528,6 +528,19 @@ function buildSummary(): string {
   return lines.join('\n');
 }
 
+function renderShareButton(): string {
+  if (state.scenario !== 'token') {
+    return '<button class="btn secondary" data-action="share">🔗 Copy share link</button>';
+  }
+  return '<button class="btn secondary" data-action="share" aria-describedby="share-note">Copy link with this token</button>';
+}
+
+function renderShareNote(): string {
+  if (state.scenario !== 'token') return '';
+  return `<p class="hint" id="share-note">This link contains the complete token, including its readable claims. Anyone with the link can recover those contents. Share only invented data.</p>
+    <p class="hint" id="share-status" role="status"></p>`;
+}
+
 function renderResultPanel(): void {
   const scopeNote = `<p class="hint">${verifierScope}</p>`;
   const panel = root.querySelector('#result-panel')!;
@@ -552,8 +565,9 @@ function renderResultPanel(): void {
       <div class="btn-row">
         <button class="btn secondary" data-action="compare-off">← Back to single verifier</button>
         <button class="btn secondary" data-action="copy-summary">Copy summary</button>
-        <button class="btn secondary" data-action="share">🔗 Copy share link</button>
-      </div>`;
+        ${renderShareButton()}
+      </div>
+      ${renderShareNote()}`;
     return;
   }
 
@@ -588,8 +602,9 @@ function renderResultPanel(): void {
       <button class="btn contrast" data-action="contrast" data-mode="${contrastMode}">${contrastLabel}</button>
       <button class="btn secondary" data-action="compare-on">⇄ Compare both side by side</button>
       <button class="btn secondary" data-action="copy-summary">Copy summary</button>
-      <button class="btn secondary" data-action="share">🔗 Copy share link</button>
-    </div>`;
+      ${renderShareButton()}
+    </div>
+    ${renderShareNote()}`;
 }
 
 // ---- Attacks -------------------------------------------------------------------
@@ -839,6 +854,16 @@ function renderTour(): void {
 
 // ---- Event wiring --------------------------------------------------------------
 
+async function copyCustomTokenLink(url: string, status: HTMLElement): Promise<void> {
+  status.textContent = '';
+  try {
+    await navigator.clipboard.writeText(url);
+    status.textContent = 'Link copied.';
+  } catch {
+    status.textContent = 'Clipboard unavailable. The link was not copied.';
+  }
+}
+
 function onClick(e: MouseEvent): void {
   const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
   if (!target) return;
@@ -921,6 +946,11 @@ function onClick(e: MouseEvent): void {
     }
     case 'share': {
       const url = buildShareUrl();
+      if (state.scenario === 'token') {
+        const status = root.querySelector<HTMLElement>('#share-status');
+        if (status) void copyCustomTokenLink(url, status);
+        break;
+      }
       try {
         location.hash = url.split('#')[1] ?? '';
       } catch {
