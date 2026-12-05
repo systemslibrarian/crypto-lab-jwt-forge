@@ -660,23 +660,43 @@ async function resign(): Promise<void> {
   const headerTa = root.querySelector<HTMLTextAreaElement>('#ta-header');
   const payloadTa = root.querySelector<HTMLTextAreaElement>('#ta-payload');
   if (!headerTa || !payloadTa) return;
-  let header: JwtHeader, claims: JwtClaims;
+  let header: unknown, claims: unknown;
+  const rejectDraft = (message: string, fieldId: string): void => {
+    state.tokenError = message;
+    renderTokenPanel();
+    root.querySelector<HTMLTextAreaElement>(`#${fieldId}`)?.focus();
+  };
   try {
     header = JSON.parse(headerTa.value);
+  } catch {
+    rejectDraft('Header or payload is not valid JSON. Check the header.', headerTa.id);
+    return;
+  }
+  try {
     claims = JSON.parse(payloadTa.value);
   } catch {
-    state.tokenError = 'Header or payload is not valid JSON.';
-    renderTokenPanel();
+    rejectDraft('Header or payload is not valid JSON. Check the payload.', payloadTa.id);
+    return;
+  }
+  if (!isJsonObject(header)) {
+    rejectDraft('The header must be a JSON object.', headerTa.id);
+    return;
+  }
+  if (!isJsonObject(claims)) {
+    rejectDraft('The payload claims must be a JSON object.', payloadTa.id);
+    return;
+  }
+  if (!isAlgName(header.alg)) {
+    rejectDraft('Choose a signing algorithm supported by this lab: HS256, RS256, or ES256.', headerTa.id);
     return;
   }
   const key = signingKeyForAlg(header.alg);
   if (!key) {
-    state.tokenError = 'alg:none has no signing key — use an attack launcher to build an unsecured token.';
-    renderTokenPanel();
+    rejectDraft('alg:none has no signing key — use an attack launcher to build an unsecured token.', headerTa.id);
     return;
   }
   const revision = ++verificationRevision;
-  const signed = await sign(header, claims, key);
+  const signed = await sign({ ...header, alg: header.alg }, claims, key);
   if (revision !== verificationRevision) return;
   state.currentToken = signed;
   state.explanation = undefined;

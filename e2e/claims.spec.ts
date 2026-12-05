@@ -618,6 +618,42 @@ test('the token editor fails closed on bad JSON and on an unsignable alg', async
   expect(await currentToken(page)).toBe(before);
 });
 
+test('re-sign refuses non-object drafts and identifies unsupported algorithm names', async ({ page }) => {
+  await boot(page);
+  const before = await currentToken(page);
+  await openDecoded(page);
+  const header = page.locator('#ta-header');
+  const payload = page.locator('#ta-payload');
+  const headerText = await header.inputValue();
+  const payloadText = await payload.inputValue();
+  const error = page.locator('#token-panel .form-error');
+  const resign = page.locator('[data-action="resign"]');
+  await header.fill('null');
+  await resign.click();
+  await expect(error).toContainText('The header must be a JSON object.');
+  await expect(header).toBeFocused();
+  await header.fill(headerText);
+  await payload.fill('[]');
+  await resign.click();
+  await expect(error).toContainText('The payload claims must be a JSON object.');
+  await expect(payload).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+  await payload.fill(payloadText);
+  await header.fill(JSON.stringify({ alg: 'classroom-unknown' }));
+  await resign.click();
+  await expect(error).toContainText('HS256, RS256, or ES256');
+  await expect(page.locator('#result-panel')).toContainText('Draft edits are unverified');
+  expect(await currentToken(page)).toBe(before);
+  await openDecoded(page);
+  await header.fill(headerText);
+  await payload.fill(JSON.stringify({ sub: 'reader-1' }));
+  await resign.click();
+  await expect(page.locator('#result-panel')).toContainText('Valid signature — accepted by the lab policy');
+  expect(decodeToken(await currentToken(page)).claims.sub).toBe('reader-1');
+});
+
 test('a malformed pasted token is rejected at parse time, before any verification', async ({ page }) => {
   await boot(page);
   await page.locator('.tab[data-view="raw"]').click();

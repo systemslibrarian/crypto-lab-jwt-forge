@@ -47,7 +47,9 @@ so the recipient's verifier will generally reject that token's signature.
 
 The verifier accepts compact JWS with three dot-separated segments and an inline
 base64url-encoded UTF-8 JSON payload. JWS JSON serialization, detached payloads, and
-the unencoded payload option are outside this lab. Header parameters and claim names
+the unencoded payload option are outside this lab. Re-sign requires a JSON object for
+both the header and the claims, and an algorithm with a classroom signing key. Header
+parameters and claim names
 must be unique. The lab uses JavaScript's `JSON.parse`, which retains the last value
 for a repeated name rather than rejecting it. See [RFC 7515 §4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4)
 and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
