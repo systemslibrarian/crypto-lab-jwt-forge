@@ -15,6 +15,8 @@ deliberately *vulnerable* one.
 
 > **Scope.** Not production crypto — a teaching demo. The signature operations are real, but the lab deliberately includes vulnerable verification paths and does not implement a complete authentication or authorization system. Use invented data and a maintained, reviewed JWT library for deployments.
 
+The decoded view requires the three compact segments and a JSON object for each of the header and payload. An empty third segment alone does not declare an unsecured JWS. Read the header algorithm and the verification trace together.
+
 ## When to Use It
 
 - **Stateless service-to-service auth** — a resource server can check a signature without a session lookup. Its application profile must also bind the verification key to a trusted issuer and check the intended audience and token type. See [RFC 8725 §§3.8–3.12](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8).

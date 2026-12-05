@@ -1,5 +1,6 @@
 import { generateSessionKeys, type SessionKeys } from '../jwt/keys.ts';
 import { sign } from '../jwt/sign.ts';
+import { isJsonObject } from '../jwt/parse.ts';
 import { verifyCorrect } from '../jwt/verifyCorrect.ts';
 import { verifyVulnerable } from '../jwt/verifyVulnerable.ts';
 import type { AlgName, VerifierPolicy, VerifyResult, VerifierKey, JwtHeader, JwtClaims, SigningKey, TraceStep } from '../jwt/types.ts';
@@ -79,12 +80,13 @@ function buildPolicy(): VerifierPolicy {
 
 function decodeUnsafe(token: string): { header: JwtHeader; claims: JwtClaims; sig: string } | null {
   try {
-    const [h, p, s] = token.split('.');
-    return {
-      header: JSON.parse(base64urlDecodeToString(h)) as JwtHeader,
-      claims: JSON.parse(base64urlDecodeToString(p)) as JwtClaims,
-      sig: s ?? '',
-    };
+    const segments = token.split('.');
+    if (segments.length !== 3) return null;
+    const [h, p, sig] = segments;
+    const header: unknown = JSON.parse(base64urlDecodeToString(h));
+    const claims: unknown = JSON.parse(base64urlDecodeToString(p));
+    if (!isJsonObject(header) || !isJsonObject(claims)) return null;
+    return { header: header as JwtHeader, claims: claims as JwtClaims, sig };
   } catch {
     return null;
   }
@@ -249,10 +251,13 @@ function renderTokenPanel(): void {
       ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}`;
   } else if (state.view === 'decoded') {
     if (!decoded) {
-      body = `<p class="hint">This token cannot be decoded (malformed base64url or JSON). The verifier will reject it at parse time — that is the fail-closed behaviour.</p>`;
+      body = `<p class="hint">This token cannot be decoded. The viewer needs three compact segments and valid JSON objects for the header and payload. See the decision trace for the rejection reason.</p>`;
     } else {
       const headerText = state.draftHeader ?? JSON.stringify(decoded.header, null, 2);
       const payloadText = state.draftPayload ?? JSON.stringify(decoded.claims, null, 2);
+      const signatureText = decoded.sig || (decoded.header.alg === 'none'
+        ? '(empty — header declares alg:none)'
+        : '(empty — no signature bytes supplied)');
       body = `
       <div class="cards">
         <div class="card header">
@@ -267,7 +272,7 @@ function renderTokenPanel(): void {
         </div>
         <div class="card signature">
           <div class="card-h">Signature</div>
-          <div class="sig-bytes">${decoded.sig ? esc(decoded.sig) : '(empty — unsecured / alg:none)'}</div>
+          <div class="sig-bytes">${esc(signatureText)}</div>
         </div>
       </div>
       ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}

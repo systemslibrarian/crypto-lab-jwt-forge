@@ -860,3 +860,40 @@ test('an edited token waits for a new signature before showing a verdict', async
   await expect(panel).toContainText('Draft edits are unverified');
   await expect(verify).toBeDisabled();
 });
+
+test('the decoded viewer distinguishes a missing signature from an unsecured declaration', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await boot(page);
+  const genuine = await currentToken(page);
+  const [h, p] = genuine.split('.');
+  const token = page.locator('#token-panel');
+  const paste = async (value: string) => {
+    await token.getByRole('tab', { name: 'raw' }).click();
+    await token.getByRole('button', { name: 'Paste / load a token…' }).click();
+    await token.locator('#paste-input').fill(value);
+    await token.getByRole('button', { name: 'Inspect this token' }).click();
+    await token.getByRole('tab', { name: 'decoded' }).click();
+  };
+
+  await paste(`${h}.${p}.`);
+  await expect(token.locator('.sig-bytes')).toHaveText('(empty — no signature bytes supplied)');
+  await expect(result(page).locator('.reason').first()).toContainText('requires a signature');
+  await expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
+
+  await paste(`${h}.${p}`);
+  await expect(token).toContainText('This token cannot be decoded');
+  await expect(token.locator('.card.signature')).toHaveCount(0);
+  await expect(result(page).locator('.reason').first()).toContainText('found 2');
+
+  const nullHeader = Buffer.from('null').toString('base64url');
+  await paste(`${nullHeader}.${p}.`);
+  await expect(token).toContainText('This token cannot be decoded');
+  await expect(result(page).locator('.reason').first()).toContainText('header is not a JSON object');
+
+  await paste(genuine);
+  await expect(token.locator('.sig-bytes')).toHaveText(genuine.split('.')[2]);
+  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  const { violations } = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(violations).toEqual([]);
+});
