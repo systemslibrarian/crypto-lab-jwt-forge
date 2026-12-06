@@ -187,6 +187,9 @@ async function applyScenario(p: ScenarioPayload): Promise<void> {
 async function runVerification(): Promise<void> {
   const revision = ++verificationRevision;
   if (hasDrafts()) return;
+  state.result = undefined;
+  state.compareResults = undefined;
+  renderResultPanel(true);
   const policy = buildPolicy();
   const token = state.currentToken;
   let result: VerifyResult;
@@ -542,12 +545,17 @@ function renderShareNote(): string {
     <p class="hint" id="share-status" role="status"></p>`;
 }
 
-function renderResultPanel(): void {
+function renderResultPanel(checking = false): void {
   const scopeNote = `<p class="hint">${verifierScope}</p>`;
   const panel = root.querySelector('#result-panel')!;
   const r = state.result;
   if (!r) {
-    panel.innerHTML = `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hasDrafts() ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.' : 'Set a policy and press “Verify this token”.'}</p>`;
+    const hint = hasDrafts()
+      ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.'
+      : 'Set a policy and press “Verify this token”.';
+    panel.innerHTML = checking
+      ? `<h2>3 · Result</h2>${scopeNote}<p class="hint" role="status">Checking the current token and policy…</p>`
+      : `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
 

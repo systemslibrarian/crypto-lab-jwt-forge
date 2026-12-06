@@ -117,6 +117,38 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   expect(scan.violations).toEqual([]);
 });
 
+test('a new verification retires the previous acceptance while the signature check is pending', async ({ page }) => {
+  const issuedAt = new Date('2026-01-01T12:00:00Z');
+  await page.clock.setFixedTime(issuedAt);
+  await boot(page);
+  const panel = result(page);
+  await expect(headline(panel)).toContainText('accepted by the lab policy');
+
+  const genuine = decodeToken(await currentToken(page));
+  expect(genuine.claims.exp).toBe(issuedAt.getTime() / 1000 + 3600);
+  await page.clock.setFixedTime(Number(genuine.claims.exp) * 1000);
+  await page.evaluate(() => {
+    const verify = crypto.subtle.verify.bind(crypto.subtle);
+    crypto.subtle.verify = async (...args: Parameters<SubtleCrypto['verify']>) => {
+      await new Promise<void>(resolve => window.addEventListener('resume-classroom-verification', () => resolve(), { once: true }));
+      return verify(...args);
+    };
+  });
+
+  await page.getByRole('button', { name: 'Verify this token' }).click();
+  await expect(panel.getByRole('status')).toContainText('Checking the current token and policy');
+  await expect(panel.getByRole('button', { name: 'Copy summary' })).toHaveCount(0);
+  await expect(panel.locator('.banner')).toHaveCount(0);
+  const scan = await new AxeBuilder({ page }).include('#result-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await page.evaluate(() => window.dispatchEvent(new Event('resume-classroom-verification')));
+  await expect(headline(panel)).toContainText('Rejected');
+  await expect(panel).toContainText('token expired');
+  expect(await statusValue(panel, 'Signature check')).toContain('valid');
+});
+
 test('a signed token without time bounds reports what was absent', async ({ page, context }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
