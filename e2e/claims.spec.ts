@@ -183,7 +183,7 @@ test('genuine RS256 token: the headline matches the token the page actually rend
   await expect(headline(result(page))).toHaveText(/Valid signature — accepted by the lab policy/);
   await expect(result(page).locator('.banner').first()).toHaveClass(/valid/);
   expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
-  expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe('✓ valid');
+  expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe('✓ valid');
   await expect(result(page).locator('.reason').first()).toHaveText(
     new RegExp(`valid ${header.alg} signature`),
   );
@@ -389,7 +389,7 @@ test('silent tamper is refused by BOTH verifiers — the control that proves the
   // Vulnerable verifier first — its broken paths still catch a plain forgery.
   expect(await statusValue(result(page), 'Verifier mode')).toContain('Vulnerable');
   expect(await statusValue(result(page), 'Signature check')).toBe('⚠ invalid');
-  expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toContain('not-checked');
+  expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toContain('not-checked');
   await expect(result(page).locator('.causal .chain')).toHaveText(/It does NOT pass/);
 
   await page.locator('[data-action="contrast"]').click();
@@ -575,7 +575,7 @@ test('an expired token reports a VALID signature and INVALID claims, with number
   await expect(result(page).locator('.reason').first()).toHaveText(/signature is valid but token expired/);
   // Signature and claim validity are reported separately, never collapsed.
   expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
-  expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe('⚠ invalid');
+  expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe('⚠ invalid');
 
   const detail = await statusValue(result(page), 'Claim detail');
   const m = detail.match(/exp=(\d+) <= now=(\d+(?:\.\d+)?)/);
@@ -586,7 +586,7 @@ test('an expired token reports a VALID signature and INVALID claims, with number
   // ...and the token on screen carries that exact exp.
   expect(decodeToken(await currentToken(page)).claims.exp).toBe(pastExp);
 
-  await expect(result(page).locator('.trace-step.decisive')).toContainText('Claims (exp/nbf) valid?');
+  await expect(result(page).locator('.trace-step.decisive')).toContainText('Time claims (exp, nbf, iat) valid?');
 });
 
 // ---- 8. fail-closed input handling ---------------------------------------------
@@ -605,7 +605,7 @@ test('exact expiry and malformed NumericDate reject after real signing without c
       timeClaims.exp === 1000 ? 'exp=1000 <= now=1000' : `${name} must be a finite NumericDate number`,
     );
     expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
-    expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe('⚠ invalid');
+    expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe('⚠ invalid');
     const signed = decodeToken(await currentToken(page));
     expect(signed.claims[name]).toEqual((timeClaims as Record<string, unknown>)[name]);
   }
@@ -619,13 +619,14 @@ test('fractional NumericDate uses the browser clock without rounding down', asyn
     { claims: { exp: 1000.5 }, detail: 'exp=1000.5 <= now=1000.75', status: '⚠ invalid' },
     { claims: { nbf: 1000.75 }, detail: 'Time bounds checked: nbf.', status: '✓ valid' },
     { claims: { nbf: 1000.8 }, detail: 'nbf=1000.8 > now=1000.75', status: '⚠ invalid' },
+    { claims: { iat: 25.5 }, detail: 'iat format checked. The lab applies no token-age or freshness rule.', status: '✓ valid' },
   ]) {
     await openDecoded(page);
     await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'fictional-student', ...example.claims }));
     await page.locator('[data-action="resign"]').click();
     await expect.poll(() => statusValue(result(page), 'Claim detail')).toContain(example.detail);
     expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
-    expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toBe(example.status);
+    expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe(example.status);
   }
   const scan = await new AxeBuilder({ page }).include('#result-panel')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
@@ -702,7 +703,7 @@ test('a malformed pasted token is rejected at parse time, before any verificatio
     'structure: a compact JWS is header.payload.signature',
   );
   expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
-  expect(await statusValue(result(page), 'Claim check (exp/nbf)')).toContain('not-checked');
+  expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toContain('not-checked');
 
   // The decoded view says so too, rather than rendering half a token.
   await page.locator('.tab[data-view="decoded"]').click();

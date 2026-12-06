@@ -110,7 +110,7 @@ export async function verifyCorrect(
     }
     step('Signature', 'info', 'alg:none → UNSECURED token; there is no signature, so nothing was verified (explicitly allowlisted)');
     const claimCheck = validateClaims(claims, policy.nowSeconds);
-    step('Claims (exp/nbf) valid?', claimCheck.status === 'valid' ? 'pass' : 'fail', claimCheck.detail, claimCheck.status !== 'valid');
+    step('Time claims (exp, nbf, iat) valid?', claimCheck.status === 'valid' ? 'pass' : 'fail', claimCheck.detail, claimCheck.status !== 'valid');
     return {
       systemIntegrity: 'ok',
       decision: claimCheck.status === 'valid' ? 'accept' : 'reject',
@@ -210,7 +210,7 @@ export async function verifyCorrect(
 
   // Signature is valid. Now — and only now, and reported SEPARATELY — check claims.
   const claimCheck = validateClaims(claims, policy.nowSeconds);
-  step('Claims (exp/nbf) valid?', claimCheck.status === 'valid' ? 'pass' : 'fail', claimCheck.detail, claimCheck.status !== 'valid');
+  step('Time claims (exp, nbf, iat) valid?', claimCheck.status === 'valid' ? 'pass' : 'fail', claimCheck.detail, claimCheck.status !== 'valid');
   return {
     systemIntegrity: 'ok',
     decision: claimCheck.status === 'valid' ? 'accept' : 'reject',

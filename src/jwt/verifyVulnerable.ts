@@ -89,7 +89,7 @@ export async function verifyVulnerable(
     step('alg:none → skip signature check', 'fail', 'BUG: no signature is verified; the token is accepted as-is', true);
     const claimCheck = validateClaims(claims, policy.nowSeconds);
     const accepted = claimCheck.status === 'valid';
-    step('Claims (exp/nbf) valid?', accepted ? 'pass' : 'fail', claimCheck.detail, !accepted);
+    step('Time claims (exp, nbf, iat) valid?', accepted ? 'pass' : 'fail', claimCheck.detail, !accepted);
     return {
       systemIntegrity: accepted ? 'fooled' : 'ok',
       decision: accepted ? 'accept' : 'reject',
@@ -217,7 +217,7 @@ function finishSig(
   step('Signature valid?', viaConfusion ? 'fail' : 'pass', routineDescription, viaConfusion);
   const claimCheck = validateClaims(claims, policy.nowSeconds);
   const accepted = claimCheck.status === 'valid';
-  step('Claims (exp/nbf) valid?', accepted ? 'pass' : 'fail', claimCheck.detail, !accepted);
+  step('Time claims (exp, nbf, iat) valid?', accepted ? 'pass' : 'fail', claimCheck.detail, !accepted);
   // Skipping the allowlist is one of this verifier's bugs, so an acceptance of an alg
   // the application forbade is a real bypass — it must not be reported as a clean
   // "valid signature; all checks passed", because the allowlist check never ran.

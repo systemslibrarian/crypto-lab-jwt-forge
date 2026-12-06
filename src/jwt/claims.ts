@@ -42,5 +42,8 @@ export function validateClaims(claims: JwtClaims, nowSeconds: number): ClaimChec
   const detail = checked.length
     ? `Time bounds checked: ${checked.join(', ')}.`
     : 'No exp or nbf claim was present. The lab permits both to be absent.';
-  return { status: 'valid', detail };
+  const iatNote = Object.prototype.hasOwnProperty.call(claims, 'iat')
+    ? ' iat format checked. The lab applies no token-age or freshness rule.'
+    : '';
+  return { status: 'valid', detail: detail + iatNote };
 }

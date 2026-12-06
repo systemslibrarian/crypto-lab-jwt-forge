@@ -497,7 +497,7 @@ function renderResultColumn(r: VerifyResult, title: string): string {
       </div>
       <div class="status-rows">
         ${pill('Signature', r.signature)}
-        ${pill('Claims (exp/nbf)', r.claims)}
+        ${pill('Time claims (exp, nbf, iat)', r.claims)}
         <div class="status-row"><span class="k">Claimed alg</span><span>${esc(String(r.claimedAlg ?? '—'))}</span></div>
         ${r.invariantTriggered ? `<div class="status-row"><span class="k">Invariant</span><span>${esc(r.invariantTriggered)}</span></div>` : ''}
       </div>
@@ -599,7 +599,7 @@ function renderResultPanel(checking = false): void {
     </div>
     <div class="status-rows">
       ${pill('Signature check', r.signature)}
-      ${pill('Claim check (exp/nbf)', r.claims)}
+      ${pill('Time claims (exp, nbf, iat)', r.claims)}
       ${r.claimDetail ? `<div class="status-row"><span class="k">Claim detail</span><span>${esc(r.claimDetail)}</span></div>` : ''}
       <div class="status-row"><span class="k">Verifier mode</span><span>${state.mode === 'correct' ? '✓ Hardened demo' : '⚠ Vulnerable'}</span></div>
       <div class="status-row"><span class="k">Token claimed alg</span><span>${esc(String(r.claimedAlg ?? '—'))}</span></div>
