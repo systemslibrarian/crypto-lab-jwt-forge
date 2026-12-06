@@ -377,6 +377,7 @@ function renderPolicyPanel(): void {
     <fieldset>
       <legend>Key the verifier holds</legend>
       <div class="radios">${radios}</div>
+      <p class="hint">A token’s <code>kid</code> can identify a key among the verifier’s configured candidates. The application must independently bind a trusted issuer to the verification key.</p>
     </fieldset>
 
     <fieldset>

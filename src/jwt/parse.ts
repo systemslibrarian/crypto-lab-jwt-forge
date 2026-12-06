@@ -15,6 +15,21 @@ export interface ParseError {
   invariantTriggered: string;
 }
 
+function segmentEncodingError(segment: 'header' | 'payload', error: unknown): ParseError {
+  if (error instanceof Base64UrlError) {
+    return {
+      ok: false,
+      reason: `${segment} is not strict base64url: ${error.message}`,
+      invariantTriggered: 'strict base64url decode (invariant #4)',
+    };
+  }
+  return {
+    ok: false,
+    reason: `${segment} does not decode to valid UTF-8`,
+    invariantTriggered: 'strict UTF-8 decode',
+  };
+}
+
 export interface ParseSuccess {
   ok: true;
   raw: RawToken;
@@ -50,20 +65,12 @@ export function parseToken(token: string): ParseOutcome {
   try {
     headerJson = base64urlDecodeToString(headerB64);
   } catch (e) {
-    return {
-      ok: false,
-      reason: `header is not strict base64url: ${(e as Base64UrlError).message}`,
-      invariantTriggered: 'strict base64url decode (invariant #4)',
-    };
+    return segmentEncodingError('header', e);
   }
   try {
     payloadJson = base64urlDecodeToString(payloadB64);
   } catch (e) {
-    return {
-      ok: false,
-      reason: `payload is not strict base64url: ${(e as Base64UrlError).message}`,
-      invariantTriggered: 'strict base64url decode (invariant #4)',
-    };
+    return segmentEncodingError('payload', e);
   }
 
   let header: JwtHeader;

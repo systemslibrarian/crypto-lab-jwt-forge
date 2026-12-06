@@ -8,7 +8,7 @@ under JSON Web Tokens. It signs and verifies tokens with real WebCrypto primitiv
 unsecured **`none`** algorithm, following RFC 7515 (JWS) and RFC 7519 (JWT). The signature
 authenticates a token under the selected verification key. Its contents stay
 readable by anyone. The security model is mixed: HS256 is symmetric (one shared secret),
-while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). The demo
+while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). A token’s `kid` can identify a configured candidate key. The application establishes the key’s binding to a trusted issuer separately. The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
 confusion — concrete, by running the same forged token against a *hardened demo* verifier and a
 deliberately *vulnerable* one.

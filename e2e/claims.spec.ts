@@ -95,6 +95,8 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   await expect(page.locator('#token-format-note')).toContainText('keeps the last value for a repeated name');
   await expect(page.getByRole('button', { name: '✓ Hardened demo' })).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('.headline')).toContainText('accepted by the lab policy');
+  await expect(result).toContainText('strict base64url and UTF-8');
+  await expect(page.locator('#policy-panel')).toContainText('independently bind a trusted issuer');
   await expect(result).toContainText('does not validate the issuer, audience or token type');
   await expect(result).toContainText('check for replay');
   await result.getByRole('button', { name: 'Copy summary' }).click();
@@ -964,6 +966,11 @@ test('the decoded viewer distinguishes a missing signature from an unsecured dec
   await paste(`${nullHeader}.${p}.`);
   await expect(token).toContainText('This token cannot be decoded');
   await expect(result(page).locator('.reason').first()).toContainText('header is not a JSON object');
+
+  const malformedUtf8 = Buffer.from([0xc3, 0x28]).toString('base64url');
+  await paste(`${h}.${malformedUtf8}.`);
+  await expect(result(page).locator('.reason').first()).toHaveText('payload does not decode to valid UTF-8');
+  await expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
 
   await paste(genuine);
   await expect(token.locator('.sig-bytes')).toHaveText(genuine.split('.')[2]);
