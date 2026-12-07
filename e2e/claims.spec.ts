@@ -100,8 +100,10 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   await expect(result).toContainText('does not validate the issuer, audience or token type');
   await expect(result).toContainText('check for replay');
   await result.getByRole('button', { name: 'Copy summary' }).click();
+  await expect(result.locator('#summary-copy-status')).toHaveText('Summary copied.');
   const summary = await page.evaluate(() => navigator.clipboard.readText());
   expect(summary).toContain('Verifier: Hardened demo verifier');
+  expect(summary).toContain('Time claims (exp, nbf, iat): valid');
   expect(summary).toContain('does not validate the issuer, audience or token type');
   await result.getByRole('button', { name: /Compare both side by side/ }).click();
   await expect(result.getByRole('heading', { name: '✓ Hardened demo verifier' })).toBeVisible();
@@ -115,6 +117,29 @@ test('ordinary verification explains format and acceptance scope', async ({ page
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
+});
+
+test('ordinary clipboard controls announce the actual outcome without changing their names', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await boot(page);
+  const token = await currentToken(page);
+  const copyToken = page.getByRole('button', { name: 'Copy token', exact: true });
+  const copySummary = page.getByRole('button', { name: 'Copy summary', exact: true });
+  await copyToken.focus();
+  await copyToken.press('Enter');
+  await expect(page.locator('#token-copy-status')).toHaveText('Token copied.');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
+  await expect(copyToken).toBeFocused();
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard denied'); };
+  });
+  await copyToken.press('Enter');
+  await expect(page.locator('#token-copy-status')).toHaveText('Clipboard unavailable. The token was not copied.');
+  await copySummary.focus();
+  await copySummary.press('Enter');
+  await expect(page.locator('#summary-copy-status')).toHaveText('Clipboard unavailable. The summary was not copied.');
+  await expect(copySummary).toBeFocused();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(token);
 });
 
 test('a new verification retires the previous acceptance while the signature check is pending', async ({ page }) => {

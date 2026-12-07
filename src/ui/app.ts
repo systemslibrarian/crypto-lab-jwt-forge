@@ -246,6 +246,7 @@ function renderTokenPanel(): void {
         <button class="btn secondary" data-action="paste-toggle">Paste / load a token…</button>
         <button class="btn secondary" data-action="reset">Reset to genuine token</button>
       </div>
+      <p class="hint" id="token-copy-status" role="status"></p>
       <div id="paste-area" hidden style="margin-top:.6rem">
         <label for="paste-input" style="font-size:.8rem;color:var(--muted)">Paste a compact JWS (header.payload.signature)</label>
         <textarea id="paste-input" rows="3" style="width:100%;font-family:monospace"></textarea>
@@ -522,7 +523,7 @@ function buildSummary(): string {
   } else {
     lines.push(`Verifier: ${state.mode === 'correct' ? hardenedVerifierLabel : 'Vulnerable verifier'}`);
     lines.push(`Decision: ${r.decision.toUpperCase()}${r.systemIntegrity === 'fooled' ? ' (FOOLED)' : ''}`);
-    lines.push(`Signature: ${r.signature}; Claims: ${r.claims}`);
+    lines.push(`Signature: ${r.signature}; Time claims (exp, nbf, iat): ${r.claims}`);
     lines.push(`Reason: ${r.reason}`);
     if (r.claimDetail) lines.push(`Time-claim policy: ${r.claimDetail}`);
     if (r.invariantTriggered) lines.push(`Invariant: ${r.invariantTriggered}`);
@@ -576,6 +577,7 @@ function renderResultPanel(checking = false): void {
         <button class="btn secondary" data-action="copy-summary">Copy summary</button>
         ${renderShareButton()}
       </div>
+      <p class="hint" id="summary-copy-status" role="status"></p>
       ${renderShareNote()}`;
     return;
   }
@@ -613,6 +615,7 @@ function renderResultPanel(checking = false): void {
       <button class="btn secondary" data-action="copy-summary">Copy summary</button>
       ${renderShareButton()}
     </div>
+    <p class="hint" id="summary-copy-status" role="status"></p>
     ${renderShareNote()}`;
 }
 
@@ -883,13 +886,13 @@ function renderTour(): void {
 
 // ---- Event wiring --------------------------------------------------------------
 
-async function copyCustomTokenLink(url: string, status: HTMLElement): Promise<void> {
+async function copyToClipboard(text: string, status: HTMLElement, label: 'Link' | 'Token' | 'Summary'): Promise<void> {
   status.textContent = '';
   try {
-    await navigator.clipboard.writeText(url);
-    status.textContent = 'Link copied.';
+    await navigator.clipboard.writeText(text);
+    status.textContent = `${label} copied.`;
   } catch {
-    status.textContent = 'Clipboard unavailable. The link was not copied.';
+    status.textContent = `Clipboard unavailable. The ${label.toLowerCase()} was not copied.`;
   }
 }
 
@@ -903,11 +906,11 @@ function onClick(e: MouseEvent): void {
       state.view = target.dataset.view as TokenView;
       renderTokenPanel();
       break;
-    case 'copy':
-      void navigator.clipboard?.writeText(state.currentToken);
-      target.textContent = 'Copied ✓';
-      setTimeout(() => (target.textContent = 'Copy token'), 1200);
+    case 'copy': {
+      const status = root.querySelector<HTMLElement>('#token-copy-status');
+      if (status) void copyToClipboard(state.currentToken, status, 'Token');
       break;
+    }
     case 'paste-toggle': {
       const area = root.querySelector<HTMLElement>('#paste-area');
       if (area) area.hidden = !area.hidden;
@@ -968,16 +971,15 @@ function onClick(e: MouseEvent): void {
       void runVerification();
       break;
     case 'copy-summary': {
-      void navigator.clipboard?.writeText(buildSummary());
-      target.textContent = 'Copied ✓';
-      setTimeout(() => (target.textContent = 'Copy summary'), 1200);
+      const status = root.querySelector<HTMLElement>('#summary-copy-status');
+      if (status) void copyToClipboard(buildSummary(), status, 'Summary');
       break;
     }
     case 'share': {
       const url = buildShareUrl();
       if (state.scenario === 'token') {
         const status = root.querySelector<HTMLElement>('#share-status');
-        if (status) void copyCustomTokenLink(url, status);
+        if (status) void copyToClipboard(url, status, 'Link');
         break;
       }
       try {
