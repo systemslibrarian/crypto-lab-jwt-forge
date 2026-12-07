@@ -119,6 +119,19 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   expect(scan.violations).toEqual([]);
 });
 
+test('ordinary verification uses the key selected in the policy controls', async ({ page }) => {
+  await boot(page);
+  await openDecoded(page);
+  const header = page.locator('#ta-header');
+  const draft = JSON.parse(await header.inputValue()) as Record<string, unknown>;
+  await header.fill(JSON.stringify({ ...draft, kid: 'classroom-label' }));
+  await page.locator('[data-action="resign"]').click();
+  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  expect(decodeToken(await currentToken(page)).header.kid).toBe('classroom-label');
+  await expect(page.locator('#policy-panel')).toContainText('This exercise uses the one verification key selected here.');
+  await expect(page.locator('#policy-panel')).toContainText('Applications with several configured candidates may use kid as a key-selection hint.');
+});
+
 test('ordinary clipboard controls announce the actual outcome without changing their names', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await boot(page);
