@@ -649,6 +649,31 @@ test('exact expiry and malformed NumericDate reject after real signing without c
   }
 });
 
+test('a verification result and its copied summary retain the time of that check', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.clock.setFixedTime(new Date(1_000_750));
+  await boot(page);
+  await openDecoded(page);
+  await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'fictional-student', exp: 1001 }));
+  await page.locator('[data-action="resign"]').click();
+  const panel = result(page);
+  const time = panel.locator('#verification-time');
+  await expect(headline(panel)).toContainText('accepted by the lab policy');
+  await expect(time).toContainText('Checked at 1000.75 seconds');
+
+  await page.clock.setFixedTime(new Date(1_001_000));
+  await expect(time).toContainText('Checked at 1000.75 seconds');
+  await panel.getByRole('button', { name: 'Copy summary' }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toContain('Checked at 1000.75 seconds');
+
+  await page.getByRole('button', { name: 'Verify this token' }).click();
+  await expect(time).toContainText('Checked at 1001 seconds');
+  await expect(panel.locator('.reason')).toContainText('exp=1001 <= now=1001');
+  expect(await statusValue(panel, 'Signature check')).toBe('✓ valid');
+  expect(await statusValue(panel, 'Time claims (exp, nbf, iat)')).toBe('⚠ invalid');
+});
+
 test('fractional NumericDate uses the browser clock without rounding down', async ({ page }) => {
   await page.addInitScript(() => { Date.now = () => 1_000_750; });
   await page.setViewportSize({ width: 390, height: 900 });

@@ -23,7 +23,7 @@ interface State {
   acceptedAlgs: Set<AlgName>;
   heldKey: HeldKeyId;
   mode: 'correct' | 'vulnerable';
-  result?: VerifyResult;
+  result?: VerifyResult & { checkedAt: number };
   explanation?: AttackExplanation;
   flashPolicy: boolean;
   /** Inline error message for the token panel (replaces blocking alert()). */
@@ -208,7 +208,7 @@ async function runVerification(): Promise<void> {
   }
   if (revision !== verificationRevision) return;
   state.compareResults = comparison;
-  state.result = result;
+  state.result = { ...result, checkedAt: policy.nowSeconds };
 
   // Flash the policy panel when an invariant in the policy caught a forgery.
   state.flashPolicy =
@@ -512,6 +512,7 @@ function buildSummary(): string {
   if (!r) return '';
   const lines: string[] = ['JWT Forge — what just happened'];
   if (state.explanation) lines.push(`Scenario: ${state.explanation.title}`);
+  lines.push(verificationTimeNote(r.checkedAt));
   lines.push(`Token claimed alg: ${r.claimedAlg ?? '—'}`);
   if (state.compareResults) {
     const c = state.compareResults.correct;
@@ -531,6 +532,10 @@ function buildSummary(): string {
   if (state.explanation) lines.push(`Why: ${state.explanation.whyItPassed}`);
   lines.push(verifierScope);
   return lines.join('\n');
+}
+
+function verificationTimeNote(checkedAt: number): string {
+  return `Checked at ${checkedAt} seconds since the Unix epoch. Verify again to update this result.`;
 }
 
 function renderShareButton(): string {
@@ -559,12 +564,13 @@ function renderResultPanel(checking = false): void {
       : `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
+  const timeNote = `<p class="hint" id="verification-time">${esc(verificationTimeNote(r.checkedAt))}</p>`;
 
   if (state.compareResults) {
     const { correct, vulnerable } = state.compareResults;
     const srSummary = `${hardenedVerifierLabel} ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
     panel.innerHTML = `
-      <h2>3 · Result — side by side</h2>${scopeNote}
+      <h2>3 · Result — side by side</h2>${scopeNote}${timeNote}
       <p class="sr-only" role="status" aria-live="polite">${esc(srSummary)}</p>
       <p class="hint">Same token, same policy, both verifiers. The difference is entirely in the implementation.</p>
       <div class="compare-grid">
@@ -591,7 +597,7 @@ function renderResultPanel(checking = false): void {
     contrastMode === 'correct' ? '▶ Now try the hardened demo verifier' : '▶ Now try the Vulnerable verifier';
 
   panel.innerHTML = `
-    <h2>3 · Result</h2>${scopeNote}
+    <h2>3 · Result</h2>${scopeNote}${timeNote}
     <div class="banner ${b.cls}" role="status" aria-live="polite">
       <div class="icon" aria-hidden="true">${b.icon}</div>
       <div>

@@ -41,6 +41,8 @@ verifier holds, and flip between a **Hardened demo** and a **Vulnerable** verifi
 side-by-side comparison, a step-by-step decision trace, a guided tour, and shareable scenario
 links. The default verifier checks the signature policy and present time claims. It does
 not encrypt or decrypt anything. Demo keys are generated in your browser for the session.
+The result and copied summary show the clock value captured for that check. Run verification
+again to check the token against the current clock.
 A copied link for a pasted or re-signed token contains the complete token, including
 readable claims. Share only invented data. The signing key stays in its original session,
 so the recipient's verifier will generally reject that token's signature.
