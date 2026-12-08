@@ -137,7 +137,7 @@ function readScenarioHash(): ScenarioPayload | null {
 }
 
 const HELD_KEYS: HeldKeyId[] = ['rsaPublic', 'hmac', 'ecPublic'];
-const VIEWS: TokenView[] = ['raw', 'decoded', 'diff'];
+const VIEWS: readonly TokenView[] = ['raw', 'decoded', 'diff'];
 const SCENARIOS: ScenarioCode[] = ['genuine', 'none', 'confusion', 'tamper', 'token'];
 
 async function applyScenario(p: ScenarioPayload): Promise<void> {
@@ -228,10 +228,10 @@ function renderTokenPanel(): void {
   const panel = root.querySelector('#token-panel')!;
   const decoded = decodeUnsafe(state.currentToken);
 
-  const tabs = (['raw', 'decoded', 'diff'] as TokenView[])
+  const tabs = VIEWS
     .map(
       (v) =>
-        `<button class="tab" role="tab" data-action="view" data-view="${v}" aria-selected="${state.view === v}">${v}</button>`,
+        `<button class="tab" role="tab" id="token-tab-${v}" data-action="view" data-view="${v}" aria-controls="token-view" aria-selected="${state.view === v}" tabindex="${state.view === v ? 0 : -1}">${v}</button>`,
     )
     .join('');
 
@@ -281,11 +281,11 @@ function renderTokenPanel(): void {
       </div>
       ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}
       <div class="btn-row">
-        <button class="btn" data-action="resign">Re-sign genuinely (with held key's pair)</button>
+        <button class="btn" data-action="resign">Re-sign with the demo key</button>
         <button class="btn secondary" data-action="tamper">Apply edits, keep old signature (tamper)</button>
         <button class="btn secondary" data-action="reset">Reset</button>
       </div>
-      <p class="hint">“Re-sign” produces a legitimately signed token for the alg in the header. “Apply edits, keep signature” is the silent-tamper move — watch it get rejected.</p>`;
+      <p class="hint">Re-sign uses the browser session’s signing key for the algorithm in the header. The verifier still uses the separate key selection in Verifier policy. “Apply edits, keep signature” keeps the original signature for comparison.</p>`;
     }
   } else {
     body = renderDiff();
@@ -294,7 +294,7 @@ function renderTokenPanel(): void {
   panel.innerHTML = `
     <h2>1 · Token <span class="tip" title="The compact JWS under inspection.">ⓘ</span></h2>
     <div class="tabs" role="tablist" aria-label="Token views">${tabs}</div>
-    <div role="tabpanel" aria-label="${state.view} view">${body}</div>
+    <div id="token-view" role="tabpanel" aria-labelledby="token-tab-${state.view}" tabindex="0">${body}</div>
     <p class="notwhat">Not a JWE: this is JWS (signatures), not encryption — contents are readable by anyone. Session keys stay in memory. A copied link for a custom token contains the complete token.</p>`;
 }
 
@@ -902,6 +902,30 @@ async function copyToClipboard(text: string, status: HTMLElement, label: 'Link' 
   }
 }
 
+function selectTokenView(view: TokenView): void {
+  state.view = view;
+  renderTokenPanel();
+  root.querySelector<HTMLElement>(`#token-tab-${view}`)!.focus();
+}
+
+function onTokenViewKeyDown(event: KeyboardEvent): void {
+  const tab = (event.target as HTMLElement).closest<HTMLElement>('[role="tab"][data-view]');
+  if (!tab) return;
+  const current = VIEWS.indexOf(tab.dataset.view as TokenView);
+  if (current === -1) return;
+  const count = VIEWS.length;
+  let next: number;
+  switch (event.key) {
+    case 'ArrowLeft': next = (current - 1 + count) % count; break;
+    case 'ArrowRight': next = (current + 1) % count; break;
+    case 'Home': next = 0; break;
+    case 'End': next = count - 1; break;
+    default: return;
+  }
+  event.preventDefault();
+  selectTokenView(VIEWS[next]!);
+}
+
 function onClick(e: MouseEvent): void {
   const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
   if (!target) return;
@@ -909,8 +933,7 @@ function onClick(e: MouseEvent): void {
 
   switch (action) {
     case 'view':
-      state.view = target.dataset.view as TokenView;
-      renderTokenPanel();
+      selectTokenView(target.dataset.view as TokenView);
       break;
     case 'copy': {
       const status = root.querySelector<HTMLElement>('#token-copy-status');
@@ -1098,6 +1121,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
 
   el.addEventListener('click', onClick);
   el.addEventListener('input', onInput);
+  el.addEventListener('keydown', onTokenViewKeyDown);
 
   const keys = await generateSessionKeys();
   const nowSec = Math.floor(Date.now() / 1000);
