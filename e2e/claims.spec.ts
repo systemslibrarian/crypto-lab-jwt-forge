@@ -94,6 +94,8 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   await boot(page);
   const result = page.locator('#result-panel');
   await expect(page.locator('#token-format-note')).toContainText('keeps the last value for a repeated name');
+  await expect(page.locator('#token-format-note')).toContainText('This lab rejects any crit header.');
+  await expect(page.locator('#token-format-note')).toContainText('JWS JSON serialization, detached payloads and unencoded payloads are outside this lab.');
   await expect(page.getByRole('button', { name: '✓ Hardened demo' })).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('.headline')).toContainText('accepted by the lab policy');
   await expect(result).toContainText('strict base64url and UTF-8');

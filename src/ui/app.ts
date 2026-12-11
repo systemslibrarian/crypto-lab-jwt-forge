@@ -1101,7 +1101,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       </header>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
-      <p class="hint" id="token-format-note">The verifier reads compact JWS with an inline base64url-encoded JSON payload. Use unique names in the header and claims. The parser keeps the last value for a repeated name.</p>
+      <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header. It implements no critical extensions.</p>
       <section class="panel" id="policy-panel"></section>
       <section class="panel" id="result-panel"></section>
       <section class="panel" id="attacks">
