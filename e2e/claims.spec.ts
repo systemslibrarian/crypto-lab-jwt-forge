@@ -176,8 +176,13 @@ test('a new verification retires the previous acceptance while the signature che
     };
   });
 
-  await page.getByRole('button', { name: 'Verify this token' }).click();
+  const verify = page.getByRole('button', { name: 'Verify this token' });
+  const rules = page.getByText('Real-world defense rules (what these invariants mean in production)', { exact: true });
+  await rules.click();
+  await verify.press('Enter');
   await expect(panel.getByRole('status')).toContainText('Checking the current token and policy');
+  const announcement = await panel.getByRole('status').elementHandle();
+  expect(announcement).not.toBeNull();
   await expect(panel.getByRole('button', { name: 'Copy summary' })).toHaveCount(0);
   await expect(panel.locator('.banner')).toHaveCount(0);
   const scan = await new AxeBuilder({ page }).include('#result-panel')
@@ -188,6 +193,10 @@ test('a new verification retires the previous acceptance while the signature che
   await expect(headline(panel)).toContainText('Rejected');
   await expect(panel).toContainText('token expired');
   expect(await statusValue(panel, 'Signature check')).toContain('valid');
+  expect(await announcement!.evaluate(node => node.isConnected)).toBe(true);
+  expect(await announcement!.textContent()).toMatch(/Rejected.*token expired/i);
+  await expect(verify).toBeFocused();
+  await expect(rules.locator('..')).toHaveJSProperty('open', true);
 });
 
 test('a signed token without time bounds reports what was absent', async ({ page, context }) => {

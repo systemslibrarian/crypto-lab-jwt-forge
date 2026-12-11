@@ -344,6 +344,9 @@ function renderDiff(): string {
 
 function renderPolicyPanel(): void {
   const panel = root.querySelector('#policy-panel')!;
+  const focusable = 'button, input, summary, a[href]';
+  const focusedIndex = Array.from(panel.querySelectorAll(focusable)).indexOf(document.activeElement!);
+  const rulesWereOpen = panel.querySelector('details')?.open ?? false;
   const algs: AlgName[] = ['HS256', 'RS256', 'ES256', 'none'];
   const checks = algs
     .map(
@@ -402,7 +405,7 @@ function renderPolicyPanel(): void {
       <button class="btn" data-action="verify" ${hasDrafts() ? 'disabled' : ''}>Verify this token ▶</button>
     </div>
 
-    <details class="defense-rules">
+    <details class="defense-rules" ${rulesWereOpen ? 'open' : ''}>
       <summary>Real-world defense rules (what these invariants mean in production)</summary>
       <ol>
         <li><strong>Never derive accepted algorithms from the token header.</strong> The application supplies the allowlist; the token does not get to name its own algorithm.</li>
@@ -414,6 +417,10 @@ function renderPolicyPanel(): void {
     </details>
 
     <p class="notwhat">Not in scope: brute-forcing the HS256 secret. That's password strength, not a JWT structural flaw.</p>`;
+
+  if (focusedIndex >= 0) {
+    panel.querySelectorAll<HTMLElement>(focusable)[focusedIndex]?.focus({ preventScroll: true });
+  }
 
   if (state.flashPolicy) {
     state.flashPolicy = false; // one-shot
@@ -553,14 +560,17 @@ function renderShareNote(): string {
 
 function renderResultPanel(checking = false): void {
   const scopeNote = `<p class="hint">${verifierScope}</p>`;
-  const panel = root.querySelector('#result-panel')!;
+  const panel = root.querySelector('#result-content')!;
+  // Keep the live region mounted while the detailed result is replaced.
+  const announcement = root.querySelector('#result-status')!;
   const r = state.result;
   if (!r) {
     const hint = hasDrafts()
       ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.'
       : 'Set a policy and press “Verify this token”.';
+    announcement.textContent = checking ? 'Checking the current token and policy…' : hint;
     panel.innerHTML = checking
-      ? `<h2>3 · Result</h2>${scopeNote}<p class="hint" role="status">Checking the current token and policy…</p>`
+      ? `<h2>3 · Result</h2>${scopeNote}<p class="hint">Checking the current token and policy…</p>`
       : `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
@@ -569,9 +579,9 @@ function renderResultPanel(checking = false): void {
   if (state.compareResults) {
     const { correct, vulnerable } = state.compareResults;
     const srSummary = `${hardenedVerifierLabel} ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
+    announcement.textContent = srSummary;
     panel.innerHTML = `
       <h2>3 · Result — side by side</h2>${scopeNote}${timeNote}
-      <p class="sr-only" role="status" aria-live="polite">${esc(srSummary)}</p>
       <p class="hint">Same token, same policy, both verifiers. The difference is entirely in the implementation.</p>
       <div class="compare-grid">
         ${renderResultColumn(correct, `✓ ${hardenedVerifierLabel}`)}
@@ -596,9 +606,10 @@ function renderResultPanel(checking = false): void {
   const contrastLabel =
     contrastMode === 'correct' ? '▶ Now try the hardened demo verifier' : '▶ Now try the Vulnerable verifier';
 
+  announcement.textContent = `${b.headline}. ${r.reason}`;
   panel.innerHTML = `
     <h2>3 · Result</h2>${scopeNote}${timeNote}
-    <div class="banner ${b.cls}" role="status" aria-live="polite">
+    <div class="banner ${b.cls}">
       <div class="icon" aria-hidden="true">${b.icon}</div>
       <div>
         <p class="headline">${b.icon} ${esc(b.headline)}</p>
@@ -1103,7 +1114,10 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       <section class="panel" id="token-panel"></section>
       <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header. It implements no critical extensions.</p>
       <section class="panel" id="policy-panel"></section>
-      <section class="panel" id="result-panel"></section>
+      <section class="panel" id="result-panel">
+        <p id="result-status" class="sr-only" role="status" aria-atomic="true"></p>
+        <div id="result-content"></div>
+      </section>
       <section class="panel" id="attacks">
         <h2>Attack launchers</h2>
         <p class="hint">Each scripts the forgery and a realistic verifier state, runs the Vulnerable verifier,
