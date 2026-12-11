@@ -20,15 +20,15 @@ The decoded view requires the three compact segments and a JSON object for each 
 ## When to Use It
 
 - **Stateless service-to-service auth** — a resource server can check a signature without a session lookup. Its application profile must also bind the verification key to a trusted issuer and check the intended audience and token type. See [RFC 8725 §§3.8–3.12](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.8).
-- **Asymmetric signing (RS256 / ES256) when verifiers must not be able to mint tokens** —
-  only the issuer holds the private key; everyone else holds the public key and can verify
-  but never forge.
+- **Asymmetric signing (RS256 / ES256) when verifiers do not need to mint tokens** —
+  the issuer keeps the private signing key. Verifiers use the public key to check signatures
+  without acquiring signing authority.
 - **Symmetric signing (HS256) inside a single trust domain** — when the same party issues
   and verifies and can safely share a secret, HMAC is fast and simple.
 - **Signature size** — ES256 uses 64 signature bytes in JWS. RS256 with a 2048-bit key uses 256 bytes. Performance depends on the implementation, operation and hardware.
-- **When NOT to use it:** never reach for JWS to *hide* data — it signs, it does not encrypt
-  (use JWE for confidentiality). And never accept `alg:none`, or let the token's own header
-  choose the verification algorithm — that is exactly the flaw this demo exploits.
+- **Confidentiality and verification policy** — use an encryption format such as JWE to keep
+  claims confidential. For ordinary authentication, disable unsecured JWS (`none`). The
+  application defines the permitted algorithms and checks the token's header against that policy.
 
 ## Live Demo
 
