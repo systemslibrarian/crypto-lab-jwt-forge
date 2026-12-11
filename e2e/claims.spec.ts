@@ -1,3 +1,4 @@
+import { createPublicKey, verify as verifySignature } from 'node:crypto';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -1074,4 +1075,58 @@ test('the decoded viewer distinguishes a missing signature from an unsecured dec
   const { violations } = await new AxeBuilder({ page }).include('#token-panel')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
+});
+
+test('a refused demo re-sign keeps the edited claims available for a keyboard retry', async ({ page }) => {
+  await page.addInitScript(() => {
+    const exportKey = crypto.subtle.exportKey.bind(crypto.subtle);
+    crypto.subtle.exportKey = async (format, key) => {
+      const result = await exportKey(format, key);
+      if (format === 'spki' && key.type === 'public' &&
+          key.algorithm.name === 'RSASSA-PKCS1-v1_5' && result instanceof ArrayBuffer) {
+        Reflect.set(window, 'classroomRsaSpki', Array.from(new Uint8Array(result)));
+      }
+      return result;
+    };
+  });
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await boot(page);
+  const editor = page.getByRole('tabpanel', { name: 'decoded' });
+  const payload = editor.getByRole('textbox', { name: 'Payload (claims)' });
+  const resign = editor.getByRole('button', { name: 'Re-sign with the demo key' });
+  const oldSignature = await editor.locator('.sig-bytes').textContent();
+  const draft = JSON.stringify({ ...JSON.parse(await payload.inputValue()), name: 'Classroom example' });
+  await payload.fill(draft);
+  await page.evaluate(() => {
+    const original = crypto.subtle.sign.bind(crypto.subtle);
+    crypto.subtle.sign = () => {
+      crypto.subtle.sign = original;
+      return Promise.reject(new DOMException('Classroom signing unavailable', 'OperationError'));
+    };
+  });
+
+  await resign.press('Enter');
+  await expect(editor.getByRole('alert')).toContainText('No new token was signed. Your edits are still here. Try Re-sign again.');
+  await expect(payload).toHaveValue(draft);
+  await expect(editor.locator('.sig-bytes')).toHaveText(oldSignature!);
+  await expect(page.locator('[data-action="verify"]')).toBeDisabled();
+  await expect(resign).toBeFocused();
+  const audit = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(audit.violations).toEqual([]);
+
+  await resign.press('Enter');
+  await expect(editor.getByRole('alert')).toHaveCount(0);
+  await expect(resign).toBeFocused();
+  await expect(editor.locator('.sig-bytes')).not.toHaveText(oldSignature!);
+  await expect(page.locator('#result-panel .headline')).toContainText('accepted by the lab policy');
+  const compact = await currentToken(page);
+  expect(decodeToken(compact).claims.name).toBe('Classroom example');
+  const [header, claims, signature] = compact.split('.');
+  const spki = await page.evaluate(() => Reflect.get(window, 'classroomRsaSpki') as number[]);
+  const publicKey = createPublicKey({ key: Buffer.from(spki), format: 'der', type: 'spki' });
+  expect(verifySignature('sha256', Buffer.from(`${header}.${claims}`, 'ascii'), publicKey,
+    Buffer.from(signature, 'base64url'))).toBe(true);
+  expect(errors).toEqual([]);
 });

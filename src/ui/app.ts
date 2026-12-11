@@ -714,14 +714,23 @@ async function resign(): Promise<void> {
     return;
   }
   const revision = ++verificationRevision;
-  const signed = await sign({ ...header, alg: header.alg }, claims, key);
+  const signed = await sign({ ...header, alg: header.alg }, claims, key).catch(() => null);
   if (revision !== verificationRevision) return;
-  state.currentToken = signed;
-  state.explanation = undefined;
-  state.scenario = 'token';
-  clearDrafts();
+  const resignSelector = '[data-action="resign"]';
+  const resignButton = root.querySelector<HTMLButtonElement>(resignSelector);
+  const restoreFocus = resignButton !== null && document.activeElement === resignButton;
+
+  if (signed === null) {
+    state.tokenError = 'No new token was signed. Your edits are still here. Try Re-sign again.';
+  } else {
+    state.currentToken = signed;
+    state.explanation = undefined;
+    state.scenario = 'token';
+    clearDrafts();
+  }
   renderTokenPanel();
-  await runVerification();
+  if (restoreFocus) root.querySelector<HTMLButtonElement>(resignSelector)?.focus();
+  if (signed !== null) await runVerification();
 }
 
 function tamper(): void {
