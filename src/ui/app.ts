@@ -45,6 +45,7 @@ let root: HTMLElement;
 let verificationRevision = 0;
 
 const hardenedVerifierLabel = 'Hardened demo verifier';
+const timePolicyNote = 'When time claims are evaluated, this lab uses zero clock leeway. A token can pass the time check at nbf and expires at exp.';
 const verifierScope = 'The hardened demo verifier checks the signature policy and present time claims. This lab does not validate the issuer, audience or token type, check for replay, or decide what the token holder may access.';
 
 function hasDrafts(): boolean {
@@ -523,6 +524,7 @@ function buildSummary(): string {
   const lines: string[] = ['JWT Forge — what just happened'];
   if (state.explanation) lines.push(`Scenario: ${state.explanation.title}`);
   lines.push(verificationTimeNote(r.checkedAt));
+  lines.push(timePolicyNote);
   lines.push(`Token claimed alg: ${r.claimedAlg ?? '—'}`);
   if (state.compareResults) {
     const c = state.compareResults.correct;
@@ -577,7 +579,7 @@ function renderResultPanel(checking = false): void {
       : `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
-  const timeNote = `<p class="hint" id="verification-time">${esc(verificationTimeNote(r.checkedAt))}</p>`;
+  const timeNote = `<p class="hint" id="verification-time">${esc(verificationTimeNote(r.checkedAt))}</p><p class="hint" id="verification-time-policy">${esc(timePolicyNote)}</p>`;
 
   if (state.compareResults) {
     const { correct, vulnerable } = state.compareResults;

@@ -672,12 +672,16 @@ test('a verification result and its copied summary retain the time of that check
   const time = panel.locator('#verification-time');
   await expect(headline(panel)).toContainText('accepted by the lab policy');
   await expect(time).toContainText('Checked at 1000.75 seconds');
+  const policy = panel.locator('#verification-time-policy');
+  await expect(policy).toContainText('zero clock leeway');
+  await expect(policy).toContainText('at nbf and expires at exp');
 
   await page.clock.setFixedTime(new Date(1_001_000));
   await expect(time).toContainText('Checked at 1000.75 seconds');
   await panel.getByRole('button', { name: 'Copy summary' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('Checked at 1000.75 seconds');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('zero clock leeway');
 
   await page.getByRole('button', { name: 'Verify this token' }).click();
   await expect(time).toContainText('Checked at 1001 seconds');
