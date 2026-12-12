@@ -237,10 +237,13 @@ function renderTokenPanel(): void {
 
   let body = '';
   if (state.view === 'raw') {
-    const [h, p, s] = state.currentToken.split('.');
+    const segments = state.currentToken.split('.');
+    const [h, p, s] = segments;
+    const rawDisplay = segments.length === 3
+      ? `<span class="seg-h">${esc(h)}</span><span class="dot">.</span><span class="seg-p">${esc(p)}</span><span class="dot">.</span><span class="seg-s">${esc(s)}</span>`
+      : esc(state.currentToken);
     body = `
-      <div class="raw-token" role="region" tabindex="0" aria-label="Raw JWT">
-<span class="seg-h">${esc(h ?? '')}</span><span class="dot">.</span><span class="seg-p">${esc(p ?? '')}</span><span class="dot">.</span><span class="seg-s">${esc(s ?? '')}</span></div>
+      <div class="raw-token" role="region" tabindex="0" aria-label="Raw JWT">${rawDisplay}</div>
       <div class="btn-row">
         <button class="btn secondary" data-action="copy">Copy token</button>
         <button class="btn secondary" data-action="paste-toggle">Paste / load a token…</button>

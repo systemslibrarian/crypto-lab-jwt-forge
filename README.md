@@ -15,7 +15,7 @@ deliberately *vulnerable* one.
 
 > **Scope.** Not production crypto — a teaching demo. The signature operations are real, but the lab deliberately includes vulnerable verification paths and does not implement a complete authentication or authorization system. Use invented data and a maintained, reviewed JWT library for deployments.
 
-The decoded view requires the three compact segments and a JSON object for each of the header and payload. An empty third segment alone does not declare an unsecured JWS. Read the header algorithm and the verification trace together.
+The raw view shows the complete input being inspected, even when its segment count is invalid. The decoded view requires the three compact segments and a JSON object for each of the header and payload. An empty third segment alone does not declare an unsecured JWS. Read the header algorithm and the verification trace together.
 
 ## When to Use It
 

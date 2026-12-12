@@ -767,18 +767,22 @@ test('re-sign refuses non-object drafts and identifies unsupported algorithm nam
 test('a malformed pasted token is rejected at parse time, before any verification', async ({ page }) => {
   await boot(page);
   await page.locator('.tab[data-view="raw"]').click();
-  await page.locator('[data-action="paste-toggle"]').click();
-  await page.locator('#paste-input').fill('not-a-token');
-  await page.locator('[data-action="paste-apply"]').click();
+  for (const [token, segments] of [['not-a-token', 1], ['a.b.c.d', 4]] as const) {
+    await page.locator('[data-action="paste-toggle"]').click();
+    await page.locator('#paste-input').fill(token);
+    await page.locator('[data-action="paste-apply"]').click();
 
-  await expect(result(page).locator('.reason').first()).toHaveText(
-    /expected 3 segments separated by '\.', found 1/,
-  );
-  expect(await statusValue(result(page), 'Invariant that caught it')).toBe(
-    'structure: a compact JWS is header.payload.signature',
-  );
-  expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
-  expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toContain('not-checked');
+    const raw = page.getByRole('region', { name: 'Raw JWT' });
+    expect(await raw.textContent()).toBe(token);
+    await expect(result(page).locator('.reason').first()).toHaveText(
+      `expected 3 segments separated by '.', found ${segments}`,
+    );
+    expect(await statusValue(result(page), 'Invariant that caught it')).toBe(
+      'structure: a compact JWS is header.payload.signature',
+    );
+    expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
+    expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toContain('not-checked');
+  }
 
   // The decoded view says so too, rather than rendering half a token.
   await page.locator('.tab[data-view="decoded"]').click();
