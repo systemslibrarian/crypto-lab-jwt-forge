@@ -1016,6 +1016,33 @@ test('an edited token waits for a new signature before showing a verdict', async
   await expect(verify).toBeDisabled();
 });
 
+test('the built-in scenario link reports the actual clipboard outcome and keeps keyboard focus', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await boot(page);
+  const share = result(page).getByRole('button', { name: /Copy share link/ });
+  const status = result(page).locator('#share-status');
+
+  await share.press('Enter');
+  await expect(status).toHaveText('Link copied.');
+  await expect(share).toBeFocused();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  expect(link).toBe(page.url());
+  const descriptor = JSON.parse(Buffer.from(new URL(link).hash.slice(3), 'base64url').toString('utf8'));
+  expect(descriptor).not.toHaveProperty('t');
+
+  await page.evaluate(() => {
+    navigator.clipboard.writeText = async () => { throw new Error('Clipboard denied'); };
+  });
+  await share.press('Enter');
+  await expect(status).toHaveText('Clipboard unavailable. The link was not copied.');
+  await expect(share).toBeFocused();
+  await expect(status).toHaveAttribute('role', 'status');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  const scan = await new AxeBuilder({ page }).include('#result-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('sharing a classroom token explains what is copied and leaves the address alone', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await boot(page);

@@ -558,9 +558,10 @@ function renderShareButton(): string {
 }
 
 function renderShareNote(): string {
-  if (state.scenario !== 'token') return '';
-  return `<p class="hint" id="share-note">This link contains the complete token, including its readable claims. Anyone with the link can recover those contents. Share only invented data.</p>
-    <p class="hint" id="share-status" role="status"></p>`;
+  const tokenNote = state.scenario === 'token'
+    ? '<p class="hint" id="share-note">This link contains the complete token, including its readable claims. Anyone with the link can recover those contents. Share only invented data.</p>'
+    : '';
+  return `${tokenNote}<p class="hint" id="share-status" role="status"></p>`;
 }
 
 function renderResultPanel(checking = false): void {
@@ -1030,20 +1031,17 @@ function onClick(e: MouseEvent): void {
       break;
     }
     case 'share': {
+      const status = root.querySelector<HTMLElement>('#share-status');
+      if (!status) break;
       const url = buildShareUrl();
-      if (state.scenario === 'token') {
-        const status = root.querySelector<HTMLElement>('#share-status');
-        if (status) void copyToClipboard(url, status, 'Link');
-        break;
+      if (state.scenario !== 'token') {
+        try {
+          location.hash = new URL(url).hash;
+        } catch {
+          /* hash assignment can throw in non-browser test envs; ignore */
+        }
       }
-      try {
-        location.hash = url.split('#')[1] ?? '';
-      } catch {
-        /* hash assignment can throw in non-browser test envs; ignore */
-      }
-      void navigator.clipboard?.writeText(url);
-      target.textContent = 'Link copied ✓';
-      setTimeout(() => (target.textContent = '🔗 Copy share link'), 1400);
+      void copyToClipboard(url, status, 'Link');
       break;
     }
     case 'verify':
