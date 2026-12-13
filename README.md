@@ -2,11 +2,12 @@
 
 ## What It Is
 
-JWT Forge is a browser playground for **JWS signature verification** — the integrity layer
-under JSON Web Tokens. It signs and verifies tokens with real WebCrypto primitives:
-**HMAC-SHA256 (HS256)**, **RSASSA-PKCS1-v1_5 (RS256)**, **ECDSA P-256 (ES256)**, and the
-unsecured **`none`** algorithm, following RFC 7515 (JWS) and RFC 7519 (JWT). The signature
-authenticates a token under the selected verification key. Its contents stay
+JWT Forge is a browser playground for **JWS signature verification**. It uses WebCrypto
+for **HMAC-SHA256 (HS256)**, **RSASSA-PKCS1-v1_5 (RS256)** and **ECDSA P-256 (ES256)**.
+It also illustrates unsecured JWS, whose **`none`** algorithm identifier means there
+is no signature or MAC to verify. See [RFC 7515 Appendix A.5](https://www.rfc-editor.org/rfc/rfc7515.html#appendix-A.5)
+and [RFC 7519 §6](https://www.rfc-editor.org/rfc/rfc7519.html#section-6). A verified signature
+authenticates the token under the selected verification key. Its contents stay
 readable by anyone. The security model is mixed: HS256 is symmetric (one shared secret),
 while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). This workbench uses one verification key selected in the policy controls. [RFC 7515 §4.1.4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4.1.4) describes `kid` as a hint that applications may use among configured candidate keys. The application establishes the key’s binding to a trusted issuer separately. The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
@@ -23,8 +24,9 @@ The raw view shows the complete input being inspected, even when its segment cou
 - **Asymmetric signing (RS256 / ES256) when verifiers do not need to mint tokens** —
   the issuer keeps the private signing key. Verifiers use the public key to check signatures
   without acquiring signing authority.
-- **Symmetric signing (HS256) inside a single trust domain** — when the same party issues
-  and verifies and can safely share a secret, HMAC is fast and simple.
+- **Symmetric signing (HS256) inside a single trust domain** — every holder of the shared
+  HMAC key can create and verify MACs. Treat each holder as capable of minting a token
+  that passes the MAC check. See [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.2).
 - **Signature size** — ES256 uses 64 signature bytes in JWS. RS256 with a 2048-bit key uses 256 bytes. Performance depends on the implementation, operation and hardware.
 - **Confidentiality and verification policy** — use an encryption format such as JWE to keep
   claims confidential. For ordinary authentication, disable unsecured JWS (`none`). The
