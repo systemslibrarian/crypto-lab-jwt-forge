@@ -447,11 +447,9 @@ function pill(label: string, status: 'valid' | 'invalid' | 'not-checked'): strin
 function bannerParts(r: VerifyResult): { cls: string; icon: string; headline: string } {
   // Colour tracks SYSTEM INTEGRITY, not the raw accept/reject.
   //
-  // Every headline below is derived from what the verifier actually reported. In
-  // particular "Valid signature — all checks passed" is only ever printed when a
-  // signature really was checked and really did verify (r.signature === 'valid'):
-  // an accepted alg:none token has no signature at all, and an allowlist bypass
-  // skipped a check, so neither may claim that all checks passed.
+  // Limit the success headline to the signature and the lab's time-claim policy.
+  // The distinct unsecured and deliberately vulnerable outcomes below report
+  // which checks were skipped.
   if (r.systemIntegrity === 'fooled' && r.decision === 'accept') {
     if (r.fooledBy === 'allowlist-bypass') {
       return { cls: 'forged', icon: '⚠', headline: 'ACCEPTED OUTSIDE THE POLICY ALLOWLIST' };
@@ -462,7 +460,7 @@ function bannerParts(r: VerifyResult): { cls: string; icon: string; headline: st
     if (r.signature === 'not-checked') {
       return { cls: 'forged', icon: '⚠', headline: 'ACCEPTED UNSECURED — NO SIGNATURE WAS CHECKED' };
     }
-    return { cls: 'valid', icon: '✓', headline: 'Valid signature — accepted by the lab policy' };
+    return { cls: 'valid', icon: '✓', headline: 'Signature verified and time-claim policy passed' };
   }
   return { cls: 'rejected', icon: '✓', headline: state.explanation ? 'REJECTED AS EXPECTED' : 'Rejected' };
 }

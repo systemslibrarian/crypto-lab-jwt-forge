@@ -97,7 +97,7 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   await expect(page.locator('#token-format-note')).toContainText('This lab rejects any crit header.');
   await expect(page.locator('#token-format-note')).toContainText('JWS JSON serialization, detached payloads and unencoded payloads are outside this lab.');
   await expect(page.getByRole('button', { name: '✓ Hardened demo' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(result.locator('.headline')).toContainText('accepted by the lab policy');
+  await expect(result.locator('.headline')).toContainText('Signature verified and time-claim policy passed');
   await expect(result).toContainText('strict base64url and UTF-8');
   await expect(page.locator('#policy-panel')).toContainText('independently bind a trusted issuer');
   await expect(result).toContainText('does not validate the issuer, audience or token type');
@@ -136,7 +136,7 @@ test('keyboard focus stays in the JWT result while switching comparison views', 
   const back = panel.getByRole('button', { name: /Back to single verifier/ });
   await expect(back).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(headline(panel)).toContainText('accepted by the lab policy');
+  await expect(headline(panel)).toContainText('Signature verified and time-claim policy passed');
   await expect(heading).toHaveText('3 · Result');
   await expect(heading).toBeFocused();
   expect(await headingNode!.evaluate(node => node.isConnected)).toBe(true);
@@ -149,7 +149,7 @@ test('ordinary verification uses the key selected in the policy controls', async
   const draft = JSON.parse(await header.inputValue()) as Record<string, unknown>;
   await header.fill(JSON.stringify({ ...draft, kid: 'classroom-label' }));
   await page.locator('[data-action="resign"]').click();
-  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
   expect(decodeToken(await currentToken(page)).header.kid).toBe('classroom-label');
   await expect(page.locator('#policy-panel')).toContainText('This exercise uses the one verification key selected here.');
   await expect(page.locator('#policy-panel')).toContainText('Applications with several configured candidates may use kid as a key-selection hint.');
@@ -183,7 +183,7 @@ test('a new verification retires the previous acceptance while the signature che
   await page.clock.setFixedTime(issuedAt);
   await boot(page);
   const panel = result(page);
-  await expect(headline(panel)).toContainText('accepted by the lab policy');
+  await expect(headline(panel)).toContainText('Signature verified and time-claim policy passed');
 
   const genuine = decodeToken(await currentToken(page));
   expect(genuine.claims.exp).toBe(issuedAt.getTime() / 1000 + 3600);
@@ -227,7 +227,7 @@ test('a signed token without time bounds reports what was absent', async ({ page
   await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'student', iat: 1000 }));
   await page.locator('[data-action="resign"]').click();
   const panel = result(page);
-  await expect(panel.locator('.headline')).toContainText('accepted by the lab policy');
+  await expect(panel.locator('.headline')).toContainText('Signature verified and time-claim policy passed');
   await expect(panel).toContainText('No exp or nbf claim was present.');
   await panel.getByRole('button', { name: 'Copy summary' }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('No exp or nbf claim was present.');
@@ -250,7 +250,7 @@ test('genuine RS256 token: the headline matches the token the page actually rend
   expect(await statusValue(result(page), 'Token claimed alg')).toBe(String(header.alg));
   expect(await statusValue(result(page), 'Verifier mode')).toContain('Hardened demo');
 
-  await expect(headline(result(page))).toHaveText(/Valid signature — accepted by the lab policy/);
+  await expect(headline(result(page))).toHaveText(/Signature verified and time-claim policy passed/);
   await expect(result(page).locator('.banner').first()).toHaveClass(/valid/);
   expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
   expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe('✓ valid');
@@ -552,7 +552,7 @@ test('the diff table lists exactly the fields that actually differ', async ({ pa
 
 test('an empty allowlist accepts nothing — and the vulnerable verifier bypasses it under a different headline', async ({ page }) => {
   await boot(page);
-  await expect(headline(result(page))).toHaveText(/Valid signature — accepted by the lab policy/);
+  await expect(headline(result(page))).toHaveText(/Signature verified and time-claim policy passed/);
 
   // Remove the only allowlisted alg. The correct verifier now accepts nothing at all.
   await page.locator('input[data-action="alg"][data-alg="RS256"]').click();
@@ -618,7 +618,7 @@ for (const [alg, keyId, keyKind] of [
 
     await page.locator(`input[data-action="heldkey"][data-key="${keyId}"]`).click();
     await page.locator(`input[data-action="alg"][data-alg="${alg}"]`).click();
-    await expect(headline(result(page))).toHaveText(/Valid signature — accepted by the lab policy/);
+    await expect(headline(result(page))).toHaveText(/Signature verified and time-claim policy passed/);
 
     const token = await currentToken(page);
     expect(decodeToken(token).header.alg).toBe(alg);
@@ -690,7 +690,7 @@ test('a verification result and its copied summary retain the time of that check
   await page.locator('[data-action="resign"]').click();
   const panel = result(page);
   const time = panel.locator('#verification-time');
-  await expect(headline(panel)).toContainText('accepted by the lab policy');
+  await expect(headline(panel)).toContainText('Signature verified and time-claim policy passed');
   await expect(time).toContainText('Checked at 1000.75 seconds');
   const policy = panel.locator('#verification-time-policy');
   await expect(policy).toContainText('zero clock leeway');
@@ -784,7 +784,7 @@ test('re-sign refuses non-object drafts and identifies unsupported algorithm nam
   await header.fill(headerText);
   await payload.fill(JSON.stringify({ sub: 'reader-1' }));
   await resign.click();
-  await expect(page.locator('#result-panel')).toContainText('Valid signature — accepted by the lab policy');
+  await expect(page.locator('#result-panel')).toContainText('Signature verified and time-claim policy passed');
   expect(decodeToken(await currentToken(page)).claims.sub).toBe('reader-1');
 });
 
@@ -830,7 +830,7 @@ test('the guided tour walks all 7 steps, and each step lands on the verdict it p
   expect(await page.locator('#tour .tour-progress .dot').count()).toBe(total);
 
   const expected: RegExp[] = [
-    /Valid signature — accepted by the lab policy/,
+    /Signature verified and time-claim policy passed/,
     /REJECTED AS EXPECTED/, // silent tamper vs the vulnerable verifier
     /FORGED TOKEN ACCEPTED/, // alg:none vs the vulnerable verifier
     /REJECTED AS EXPECTED/, // alg:none vs the correct verifier
@@ -902,7 +902,7 @@ test('three scripted attacks are offered, and each one changes the token', async
     expect(token, `${action} must produce a token of its own`).not.toBe(genuine);
     seen.add(token);
     await page.locator('[data-action="reset"]').click();
-    await expect(headline(result(page))).toHaveText(/Valid signature — accepted by the lab policy/);
+    await expect(headline(result(page))).toHaveText(/Signature verified and time-claim policy passed/);
     expect(await currentToken(page), 'reset restores the genuine token').toBe(genuine);
   }
   expect(seen.size, 'the three attacks are three distinct forgeries').toBe(4);
@@ -1019,7 +1019,7 @@ test('an edited token waits for a new signature before showing a verdict', async
   const panel = page.locator('#result-panel');
   const verify = page.locator('[data-action="verify"]');
   const name = page.locator('#ta-payload');
-  await expect(panel).toContainText('Valid signature — accepted by the lab policy');
+  await expect(panel).toContainText('Signature verified and time-claim policy passed');
   await expect(panel).toContainText('does not validate the issuer, audience or token type');
   await verify.click();
   const claims = JSON.parse(await name.inputValue());
@@ -1029,7 +1029,7 @@ test('an edited token waits for a new signature before showing a verdict', async
   await expect(verify).toBeDisabled();
   await page.locator('[data-action="resign"]').click();
   await expect(verify).toBeEnabled();
-  await expect(panel).toContainText('Valid signature — accepted by the lab policy');
+  await expect(panel).toContainText('Signature verified and time-claim policy passed');
   const header = page.locator('#ta-header');
   await header.fill((await header.inputValue()) + ' ');
   await expect(panel).toContainText('Draft edits are unverified');
@@ -1068,7 +1068,7 @@ test('sharing a classroom token explains what is copied and leaves the address a
   await boot(page);
   await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'classroom-reader' }));
   await page.locator('[data-action="resign"]').click();
-  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
   const token = await currentToken(page);
   const startingUrl = page.url();
   const share = result(page).locator('[data-action="share"]');
@@ -1094,7 +1094,7 @@ test('denied classroom token clipboard access reports failure and leaves the add
   await boot(page);
   await page.locator('#ta-payload').fill(JSON.stringify({ sub: 'classroom-reader' }));
   await page.locator('[data-action="resign"]').click();
-  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
   const startingUrl = page.url();
   await result(page).locator('[data-action="share"]').click();
   await expect(result(page).locator('#share-status')).toHaveText('Clipboard unavailable. The link was not copied.');
@@ -1137,7 +1137,7 @@ test('the decoded viewer distinguishes a missing signature from an unsecured dec
 
   await paste(genuine);
   await expect(token.locator('.sig-bytes')).toHaveText(genuine.split('.')[2]);
-  await expect(headline(result(page))).toContainText('accepted by the lab policy');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
   const { violations } = await new AxeBuilder({ page }).include('#token-panel')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(violations).toEqual([]);
@@ -1186,7 +1186,7 @@ test('a refused demo re-sign keeps the edited claims available for a keyboard re
   await expect(editor.getByRole('alert')).toHaveCount(0);
   await expect(resign).toBeFocused();
   await expect(editor.locator('.sig-bytes')).not.toHaveText(oldSignature!);
-  await expect(page.locator('#result-panel .headline')).toContainText('accepted by the lab policy');
+  await expect(page.locator('#result-panel .headline')).toContainText('Signature verified and time-claim policy passed');
   const compact = await currentToken(page);
   expect(decodeToken(compact).claims.name).toBe('Classroom example');
   const [header, claims, signature] = compact.split('.');
