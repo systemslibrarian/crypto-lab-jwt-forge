@@ -188,9 +188,14 @@ async function applyScenario(p: ScenarioPayload): Promise<void> {
 async function runVerification(): Promise<void> {
   const revision = ++verificationRevision;
   if (hasDrafts()) return;
+  const resultContent = root.querySelector('#result-content')!;
+  const focusWasInResult = resultContent.contains(document.activeElement);
   state.result = undefined;
   state.compareResults = undefined;
   renderResultPanel(true);
+  if (focusWasInResult) {
+    root.querySelector<HTMLElement>('#result-heading')!.focus({ preventScroll: true });
+  }
   const policy = buildPolicy();
   const token = state.currentToken;
   let result: VerifyResult;
@@ -567,17 +572,19 @@ function renderShareNote(): string {
 function renderResultPanel(checking = false): void {
   const scopeNote = `<p class="hint">${verifierScope}</p>`;
   const panel = root.querySelector('#result-content')!;
+  const heading = root.querySelector('#result-heading')!;
   // Keep the live region mounted while the detailed result is replaced.
   const announcement = root.querySelector('#result-status')!;
   const r = state.result;
+  heading.textContent = r && state.compareResults ? '3 · Result — side by side' : '3 · Result';
   if (!r) {
     const hint = hasDrafts()
       ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.'
       : 'Set a policy and press “Verify this token”.';
     announcement.textContent = checking ? 'Checking the current token and policy…' : hint;
     panel.innerHTML = checking
-      ? `<h2>3 · Result</h2>${scopeNote}<p class="hint">Checking the current token and policy…</p>`
-      : `<h2>3 · Result</h2>${scopeNote}<p class="hint">${hint}</p>`;
+      ? `${scopeNote}<p class="hint">Checking the current token and policy…</p>`
+      : `${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
   const timeNote = `<p class="hint" id="verification-time">${esc(verificationTimeNote(r.checkedAt))}</p><p class="hint" id="verification-time-policy">${esc(timePolicyNote)}</p>`;
@@ -587,7 +594,7 @@ function renderResultPanel(checking = false): void {
     const srSummary = `${hardenedVerifierLabel} ${correct.decision}s; Vulnerable verifier ${vulnerable.decision}s${vulnerable.systemIntegrity === 'fooled' ? ' and is fooled' : ''}.`;
     announcement.textContent = srSummary;
     panel.innerHTML = `
-      <h2>3 · Result — side by side</h2>${scopeNote}${timeNote}
+      ${scopeNote}${timeNote}
       <p class="hint">Same token, same policy, both verifiers. The difference is entirely in the implementation.</p>
       <div class="compare-grid">
         ${renderResultColumn(correct, `✓ ${hardenedVerifierLabel}`)}
@@ -614,7 +621,7 @@ function renderResultPanel(checking = false): void {
 
   announcement.textContent = `${b.headline}. ${r.reason}`;
   panel.innerHTML = `
-    <h2>3 · Result</h2>${scopeNote}${timeNote}
+    ${scopeNote}${timeNote}
     <div class="banner ${b.cls}">
       <div class="icon" aria-hidden="true">${b.icon}</div>
       <div>
@@ -1117,7 +1124,8 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       <section class="panel" id="token-panel"></section>
       <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header. It implements no critical extensions.</p>
       <section class="panel" id="policy-panel"></section>
-      <section class="panel" id="result-panel">
+      <section class="panel" id="result-panel" aria-labelledby="result-heading">
+        <h2 id="result-heading" tabindex="-1">3 · Result</h2>
         <p id="result-status" class="sr-only" role="status" aria-atomic="true"></p>
         <div id="result-content"></div>
       </section>

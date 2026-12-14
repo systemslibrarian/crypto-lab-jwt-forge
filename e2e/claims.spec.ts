@@ -122,6 +122,26 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   expect(scan.violations).toEqual([]);
 });
 
+test('keyboard focus stays in the JWT result while switching comparison views', async ({ page }) => {
+  await boot(page);
+  const panel = result(page);
+  const heading = panel.getByRole('heading', { level: 2 });
+  const headingNode = await heading.elementHandle();
+
+  await panel.getByRole('button', { name: /Compare both side by side/ }).press('Enter');
+  await expect(heading).toHaveText('3 · Result — side by side');
+  await expect(heading).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  const back = panel.getByRole('button', { name: /Back to single verifier/ });
+  await expect(back).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(headline(panel)).toContainText('accepted by the lab policy');
+  await expect(heading).toHaveText('3 · Result');
+  await expect(heading).toBeFocused();
+  expect(await headingNode!.evaluate(node => node.isConnected)).toBe(true);
+});
+
 test('ordinary verification uses the key selected in the policy controls', async ({ page }) => {
   await boot(page);
   await openDecoded(page);
