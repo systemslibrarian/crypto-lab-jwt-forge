@@ -252,14 +252,16 @@ function renderTokenPanel(): void {
       <div class="raw-token" role="region" tabindex="0" aria-label="Raw JWT">${rawDisplay}</div>
       <div class="btn-row">
         <button class="btn secondary" data-action="copy">Copy token</button>
-        <button class="btn secondary" data-action="paste-toggle">Paste / load a token…</button>
+        <button class="btn secondary" data-action="paste-toggle" aria-expanded="false" aria-controls="paste-area">Paste / load a token…</button>
         <button class="btn secondary" data-action="reset">Reset to genuine token</button>
       </div>
       <p class="hint" id="token-copy-status" role="status"></p>
       <div id="paste-area" hidden style="margin-top:.6rem">
         <label for="paste-input" style="font-size:.8rem;color:var(--muted)">Paste a compact JWS (header.payload.signature)</label>
-        <textarea id="paste-input" rows="3" style="width:100%;font-family:monospace"></textarea>
+        <p class="hint" id="paste-note">The current result belongs to the loaded token until you choose “Inspect this token”. Use only classroom tokens.</p>
+        <textarea id="paste-input" aria-describedby="paste-note paste-error" rows="3" style="width:100%;font-family:monospace"></textarea>
         <div class="btn-row"><button class="btn" data-action="paste-apply">Inspect this token</button></div>
+        <p id="paste-error" class="form-error" role="alert"></p>
       </div>
       ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}`;
   } else if (state.view === 'decoded') {
@@ -973,19 +975,28 @@ function onClick(e: MouseEvent): void {
     }
     case 'paste-toggle': {
       const area = root.querySelector<HTMLElement>('#paste-area');
-      if (area) area.hidden = !area.hidden;
+      if (area) {
+        area.hidden = !area.hidden;
+        target.setAttribute('aria-expanded', String(!area.hidden));
+      }
       break;
     }
     case 'paste-apply': {
-      const input = root.querySelector<HTMLTextAreaElement>('#paste-input');
-      if (input && input.value.trim()) {
-        state.currentToken = input.value.trim();
-        state.explanation = undefined;
-        state.scenario = 'token';
-        clearDrafts();
-        renderTokenPanel();
-        void runVerification();
+      const input = root.querySelector<HTMLTextAreaElement>('#paste-input')!;
+      const token = input.value.trim();
+      if (!token) {
+        input.setAttribute('aria-invalid', 'true');
+        root.querySelector('#paste-error')!.textContent = 'Enter a compact JWS before inspecting it.';
+        input.focus();
+        break;
       }
+      state.currentToken = token;
+      state.explanation = undefined;
+      state.scenario = 'token';
+      clearDrafts();
+      renderTokenPanel();
+      root.querySelector<HTMLElement>('#result-heading')!.focus();
+      void runVerification();
       break;
     }
     case 'reset':
@@ -1085,6 +1096,11 @@ function onClick(e: MouseEvent): void {
 /** Capture in-progress JSON edits so switching token tabs doesn't discard them. */
 function onInput(e: Event): void {
   const t = e.target as HTMLElement;
+  if (t.id === 'paste-input') {
+    t.removeAttribute('aria-invalid');
+    root.querySelector('#paste-error')!.textContent = '';
+    return;
+  }
   const wasEditing = hasDrafts();
   if (t.id === 'ta-header') state.draftHeader = (t as HTMLTextAreaElement).value;
   else if (t.id === 'ta-payload') state.draftPayload = (t as HTMLTextAreaElement).value;

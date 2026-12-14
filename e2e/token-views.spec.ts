@@ -9,7 +9,7 @@ test('token views follow keyboard tabs and preserve pending edits', async ({ pag
   const panel = page.getByRole('tabpanel');
   const payload = panel.getByRole('textbox', { name: 'Payload (claims)' });
   await expect(selectedTab).toHaveText('decoded');
-  await expect(page.locator('#result-panel .headline')).toContainText('accepted by the lab policy');
+  await expect(page.locator('#result-panel .headline')).toContainText('Signature verified and time-claim policy passed');
   await payload.fill('{"name":"Classroom example"}');
   await expect(page.locator('[data-action="verify"]')).toBeDisabled();
 
@@ -43,7 +43,7 @@ test('token views follow keyboard tabs and preserve pending edits', async ({ pag
 test('demo re-signing keeps verification key selection independent', async ({ page }) => {
   await page.goto('.');
   const result = page.locator('#result-panel .headline');
-  await expect(result).toContainText('accepted by the lab policy');
+  await expect(result).toContainText('Signature verified and time-claim policy passed');
   const panel = page.getByRole('tabpanel', { name: 'decoded' });
   await expect(panel).toContainText('verifier still uses the separate key selection');
   await page.locator('[data-action="heldkey"][data-key="ecPublic"]').click();
@@ -54,5 +54,39 @@ test('demo re-signing keeps verification key selection independent', async ({ pa
   await panel.getByRole('button', { name: 'Re-sign with the demo key' }).click();
   await expect(result).toContainText(/rejected/i);
   await page.locator('[data-action="heldkey"][data-key="rsaPublic"]').click();
-  await expect(result).toContainText('accepted by the lab policy');
+  await expect(result).toContainText('Signature verified and time-claim policy passed');
+});
+
+test('the raw paste form identifies the loaded verdict and keeps focus through validation', async ({ page }) => {
+  const start = Date.parse('2026-12-14T12:00:00Z');
+  await page.clock.setFixedTime(start);
+  await page.goto('.');
+  const result = page.locator('#result-panel');
+  await expect(result.locator('.banner.valid')).toBeVisible();
+  await page.getByRole('tab', { name: 'raw', exact: true }).press('Enter');
+  const raw = (await page.getByRole('region', { name: 'Raw JWT' }).innerText()).trim();
+  const toggle = page.getByRole('button', { name: /Paste \/ load/ });
+  const input = page.getByRole('textbox', { name: /^Paste a compact JWS/ });
+  const inspect = page.getByRole('button', { name: 'Inspect this token' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await toggle.press('Enter');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(input).toHaveAccessibleDescription(/current result belongs to the loaded token/);
+  await input.fill(' ');
+  await inspect.press('Enter');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.getByRole('alert')).toHaveText('Enter a compact JWS before inspecting it.');
+  const scan = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await input.fill(raw);
+  await expect(input).not.toHaveAttribute('aria-invalid', 'true');
+  const claims = JSON.parse(Buffer.from(raw.split('.')[1], 'base64url').toString('utf8'));
+  await page.clock.setFixedTime(claims.exp * 1000);
+  await inspect.press('Enter');
+  await expect(page.locator('#result-heading')).toBeFocused();
+  await expect(result.locator('.banner.valid')).toHaveCount(0);
+  await expect(result).toContainText('token expired');
 });
