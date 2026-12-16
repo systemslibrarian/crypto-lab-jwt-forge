@@ -464,7 +464,9 @@ function bannerParts(r: VerifyResult): { cls: string; icon: string; headline: st
     }
     return { cls: 'valid', icon: '✓', headline: 'Signature verified and time-claim policy passed' };
   }
-  return { cls: 'rejected', icon: '✓', headline: state.explanation ? 'REJECTED AS EXPECTED' : 'Rejected' };
+  return state.explanation
+    ? { cls: 'rejected', icon: '✓', headline: 'REJECTED AS EXPECTED' }
+    : { cls: 'rejected', icon: '✗', headline: 'Rejected' };
 }
 
 function traceIcon(status: TraceStep['status']): string {
@@ -510,7 +512,7 @@ function renderResultColumn(r: VerifyResult, title: string): string {
       <h3 class="col-title">${esc(title)}</h3>
       <div class="banner ${b.cls}">
         <div class="icon" aria-hidden="true">${b.icon}</div>
-        <div><p class="headline">${b.icon} ${esc(b.headline)}</p><p class="reason">${esc(r.reason)}</p></div>
+        <div><p class="headline">${esc(b.headline)}</p><p class="reason">${esc(r.reason)}</p></div>
       </div>
       <div class="status-rows">
         ${pill('Signature', r.signature)}
@@ -625,7 +627,7 @@ function renderResultPanel(checking = false): void {
     <div class="banner ${b.cls}">
       <div class="icon" aria-hidden="true">${b.icon}</div>
       <div>
-        <p class="headline">${b.icon} ${esc(b.headline)}</p>
+        <p class="headline">${esc(b.headline)}</p>
         <p class="reason">${esc(r.reason)}</p>
       </div>
     </div>

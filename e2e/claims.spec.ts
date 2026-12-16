@@ -559,7 +559,7 @@ test('an empty allowlist accepts nothing — and the vulnerable verifier bypasse
   await expect(result(page).locator('.reason').first()).toHaveText(
     /policy accepts no algorithms — an empty\/missing allowlist means accept NOTHING/,
   );
-  await expect(headline(result(page))).toHaveText(/^✓ Rejected$/);
+  await expect(headline(result(page))).toHaveText('Rejected');
   expect(await statusValue(result(page), 'Invariant that caught it')).toBe(
     'required allowlist (invariant #1)',
   );
@@ -643,6 +643,9 @@ test('an expired token reports a VALID signature and INVALID claims, with number
   await page.locator('[data-action="resign"]').click();
 
   await expect(result(page).locator('.reason').first()).toHaveText(/signature is valid but token expired/);
+  await expect(headline(result(page))).toHaveText('Rejected');
+  await expect(result(page).locator('.banner .icon')).toHaveText('✗');
+  await expect(result(page).locator('.banner .icon')).toHaveAttribute('aria-hidden', 'true');
   // Signature and claim validity are reported separately, never collapsed.
   expect(await statusValue(result(page), 'Signature check')).toBe('✓ valid');
   expect(await statusValue(result(page), 'Time claims (exp, nbf, iat)')).toBe('⚠ invalid');
