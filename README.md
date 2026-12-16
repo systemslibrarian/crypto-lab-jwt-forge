@@ -77,7 +77,7 @@ and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
   the one the client intended. The authors discuss using the authorization
   server's issuer identifier as the assertion audience in affected profiles.
   This lab does not model those profiles or validate their audiences.
-- Weak or shared HS256 secrets can be brute-forced offline once a single token is captured.
+- An HS256 secret with low entropy is vulnerable to offline guessing even when token verification works correctly. Use a securely generated key of at least 256 bits. Every party given the shared key can create MACs that the other holders accept, so keep the key within the intended trust domain. See [RFC 8725 §3.5](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.5) and [RFC 7518 §3.2](https://www.rfc-editor.org/rfc/rfc7518.html#section-3.2).
 
 ## Real-World Usage
 
