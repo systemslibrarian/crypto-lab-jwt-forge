@@ -68,6 +68,15 @@ and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
 - HS/RS key confusion: a verifier that handles all algorithms in one path can be tricked into verifying an HS256 token using the RSA *public* key as the HMAC secret, letting anyone forge tokens.
 - Treating a signed JWT as confidential — JWS signs but does not encrypt, so the base64url payload is readable by anyone who holds the token.
 - A valid signature is not authorization — skipping expiry, audience, or issuer claim checks lets stale or misdirected tokens through. This demo checks present `exp`/`nbf`/`iat` values as finite NumericDate numbers (fractional seconds permitted), requires `now < exp` and `now >= nbf` with zero leeway, and reports signature and claim validity separately. The lab permits `exp` and `nbf` to be absent and applies no token-age policy to `iat`. For example, a renewals service must reject a catalog-only token under its audience policy even if the signature is valid. The demo leaves that audience check to the relying service.
+
+  For a protocol-specific example, Hosseyni, Küsters, and Würtele's
+  [*Audience Injection Attacks*](https://doi.org/10.1109/SP63933.2026.00116)
+  ([author copy, §§3 and 5](https://publ.sec.uni-stuttgart.de/hosseynikuesterswuertele-iacr-2025-629.pdf#page=8))
+  studies signed client assertions in OAuth and OpenID Connect profiles. A genuine
+  client signature can pass even when the receiving authorization server is not
+  the one the client intended. The authors discuss using the authorization
+  server's issuer identifier as the assertion audience in affected profiles.
+  This lab does not model those profiles or validate their audiences.
 - Weak or shared HS256 secrets can be brute-forced offline once a single token is captured.
 
 ## Real-World Usage
