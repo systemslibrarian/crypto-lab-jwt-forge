@@ -341,7 +341,7 @@ test('an explicitly allowlisted alg:none token is never reported as a valid sign
   // The application opts in to `none`. It is now accepted — but as UNSECURED.
   await page.locator('input[data-action="alg"][data-alg="none"]').click();
   await expect(headline(result(page))).toHaveText(/ACCEPTED UNSECURED — NO SIGNATURE WAS CHECKED/);
-  await expect(headline(result(page))).not.toHaveText(/Valid signature/);
+  await expect(headline(result(page))).not.toHaveText(/Signature verified/);
   expect(await statusValue(result(page), 'Signature check')).toContain('not-checked');
   await expect(result(page).locator('.banner').first()).toHaveClass(/forged/);
   await expect(result(page).locator('.reason').first()).toHaveText(/NO signature was checked/);
@@ -956,7 +956,7 @@ test('the copied summary says the same thing the result panel says', async ({ pa
   expect(summary).toContain('JWT Forge — what just happened');
   expect(summary).toContain('Scenario: alg:none');
   expect(summary).toContain(`Token claimed alg: ${alg}`);
-  expect(summary).toContain('Verifier: vulnerable');
+  expect(summary).toContain('Verifier: Vulnerable verifier');
   expect(summary).toContain('Decision: ACCEPT (FOOLED)');
   expect(summary).toContain('Signature: not-checked');
   expect(summary).toContain(`Reason: ${reason}`);
@@ -1028,7 +1028,7 @@ test('an edited token waits for a new signature before showing a verdict', async
   const claims = JSON.parse(await name.inputValue());
   await name.fill(JSON.stringify({ ...claims, name: 'Reader' }));
   await expect(panel).toContainText('Draft edits are unverified');
-  await expect(panel).not.toContainText('Valid signature');
+  await expect(panel).not.toContainText('Signature verified');
   await expect(verify).toBeDisabled();
   await page.locator('[data-action="resign"]').click();
   await expect(verify).toBeEnabled();

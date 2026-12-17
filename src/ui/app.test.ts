@@ -53,7 +53,7 @@ describe('UI: initial state', () => {
     await mountApp(app);
     await waitFor(() => !!banner());
     expect(banner()!.classList.contains('valid')).toBe(true);
-    expect(resultText()).toMatch(/Valid signature/i);
+    expect(resultText()).toMatch(/Signature verified and time-claim policy passed/);
   });
 });
 
@@ -63,11 +63,11 @@ describe('UI: alg:none attack', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="attack-none"]');
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
     expect(resultText()).toMatch(/FORGED TOKEN ACCEPTED/);
 
     click('[data-action="contrast"][data-mode="correct"]');
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(resultText()).toMatch(/REJECTED AS EXPECTED/);
     expect(resultText()).toMatch(/allowlist/i);
   });
@@ -79,11 +79,11 @@ describe('UI: key confusion attack', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="attack-confusion"]');
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
     expect(resultText()).toMatch(/FORGED TOKEN ACCEPTED/);
 
     click('[data-action="contrast"][data-mode="correct"]');
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(resultText()).toMatch(/REJECTED AS EXPECTED/);
   });
 });
@@ -94,11 +94,11 @@ describe('UI: silent tamper control', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="attack-tamper"]');
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(banner()!.classList.contains('forged')).toBe(false);
 
     click('[data-action="contrast"][data-mode="correct"]');
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(resultText()).toMatch(/reject/i);
   });
 });
@@ -109,7 +109,7 @@ describe('UI: side-by-side compare', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="attack-confusion"]');
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
 
     click('[data-action="compare-on"]');
     await waitFor(() => app.querySelectorAll('.result-col').length === 2);
@@ -128,9 +128,9 @@ describe('UI: decision trace', () => {
     await mountApp(app);
     await waitFor(() => !!banner());
     click('[data-action="attack-none"]');
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
     click('[data-action="contrast"][data-mode="correct"]');
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(app.querySelectorAll('.trace-step').length).toBeGreaterThan(0);
     expect(app.querySelectorAll('.trace-step.decisive').length).toBe(1);
   });
@@ -142,7 +142,7 @@ describe('UI: shareable scenario link', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="attack-confusion"]'); // confusion, vulnerable → forged
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
 
     click('[data-action="share"]');
     expect(location.hash).toMatch(/^#s=/);
@@ -165,16 +165,16 @@ describe('UI: guided tour', () => {
     await waitFor(() => !!banner());
 
     click('[data-action="tour-start"]');
-    await waitFor(() => banner()!.classList.contains('valid')); // step 1 genuine
+    await waitFor(() => banner()?.classList.contains('valid') === true); // step 1 genuine
 
     click('[data-action="tour-next"]'); // step 2 silent tamper (vulnerable, rejected)
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
 
     click('[data-action="tour-next"]'); // step 3 alg:none vulnerable (forged)
-    await waitFor(() => banner()!.classList.contains('forged'));
+    await waitFor(() => banner()?.classList.contains('forged') === true);
 
     click('[data-action="tour-next"]'); // step 4 alg:none correct (rejected)
-    await waitFor(() => banner()!.classList.contains('rejected'));
+    await waitFor(() => banner()?.classList.contains('rejected') === true);
     expect(app.textContent).toMatch(/step 4 of 7/);
   });
 });
@@ -198,7 +198,7 @@ describe('UI: token-view tabs preserve edits', () => {
   it('retires the previous verdict as soon as the visible token draft changes', async () => {
     await mountApp(app);
     await waitFor(() => !!banner());
-    expect(resultText()).toMatch(/Valid signature/i);
+    expect(resultText()).toMatch(/Signature verified and time-claim policy passed/);
 
     const ta = app.querySelector<HTMLTextAreaElement>('#ta-payload')!;
     ta.value = '{"sub":"student-review"}';
@@ -206,6 +206,6 @@ describe('UI: token-view tabs preserve edits', () => {
 
     expect(banner()).toBeNull();
     expect(resultText()).toMatch(/Draft edits are unverified/);
-    expect(resultText()).not.toMatch(/Valid signature/i);
+    expect(resultText()).not.toMatch(/Signature verified and time-claim policy passed/);
   });
 });

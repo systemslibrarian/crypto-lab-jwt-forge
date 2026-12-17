@@ -116,7 +116,7 @@ html, body { background-color: var(--bg); color: var(--text); margin: 0; }
 /* Tabs */
 .tabs { display: flex; gap: 0.4rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
 .tab {
-  background-color: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+  background-color: var(--panel-2); color: var(--text); border: 1px solid var(--muted);
   padding: 0.35rem 0.8rem; border-radius: 999px; cursor: pointer; font-size: 0.85rem;
   /* WCAG 2.5.5 target size — tabs are primary controls, not inline prose links. */
   min-height: 44px; min-width: 44px;
