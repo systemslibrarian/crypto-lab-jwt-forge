@@ -14,13 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - name: Verify the authorized source
         run: |
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" = 'bb26fe23bd776473a185608acaa2c38d7df746af' ]]
+          [[ "$(git rev-parse HEAD^)" = '82e0fbdeb820e22250d399f95a3192be6f3d619c' ]]
           source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
           test "$source" = '804c42a82270e4101b173314576d6dfd05bebb2b92b30b873ef15035916c7dad'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
@@ -34,11 +34,11 @@ jobs:
           git show bb26fe23bd776473a185608acaa2c38d7df746af:.github/workflows/deploy.yml > .github/workflows/deploy.yml
           test "$(git hash-object .github/workflows/deploy.yml)" = "af5a890acc9371173dd986589e8ca0cdde90a677"
           npx vitest run src/jwt/claims.test.ts src/jwt/base64url.test.ts
-npx vitest run src/jwt/verify.test.ts -t "Correct verifier accepts genuine tokens|signature and claim validity are reported independently"
+          npx vitest run src/jwt/verify.test.ts -t "Correct verifier accepts genuine tokens|signature and claim validity are reported independently"
           npm run build
           npx playwright install chromium
           npx playwright test e2e/verification-unavailable.spec.ts e2e/token-views.spec.ts --workers=1
-npx playwright test e2e/claims.spec.ts --workers=1 --grep "a refused demo re-sign|ordinary verification explains|exact expiry and malformed NumericDate|fractional NumericDate|a new verification retires"
+          npx playwright test e2e/claims.spec.ts --workers=1 --grep "a refused demo re-sign|ordinary verification explains|exact expiry and malformed NumericDate|fractional NumericDate|a new verification retires"
       - name: Match the authorized build
         run: |
           set -euo pipefail
