@@ -187,7 +187,10 @@ async function applyScenario(p: ScenarioPayload): Promise<void> {
 
 async function runVerification(): Promise<void> {
   const revision = ++verificationRevision;
-  if (hasDrafts()) return;
+  if (hasDrafts()) {
+    renderPolicyPanel();
+    return;
+  }
   const resultContent = root.querySelector('#result-content')!;
   const focusWasInResult = resultContent.contains(document.activeElement);
   state.result = undefined;

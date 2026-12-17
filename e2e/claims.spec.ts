@@ -1039,6 +1039,40 @@ test('an edited token waits for a new signature before showing a verdict', async
   await expect(verify).toBeDisabled();
 });
 
+test('the verifier mode display follows the selection while a draft is paused', async ({ page }) => {
+  await boot(page);
+  await openDecoded(page);
+  const policy = page.locator('#policy-panel');
+  const hardened = policy.getByRole('button', { name: 'Hardened demo', exact: false });
+  const vulnerable = policy.getByRole('button', { name: 'Vulnerable', exact: false });
+  const verify = policy.getByRole('button', { name: 'Verify this token', exact: false });
+  const claims = page.locator('#ta-payload');
+  const text = JSON.stringify({ sub: 'classroom-reader' });
+  await claims.fill(text);
+  await expect(verify).toBeDisabled();
+  await vulnerable.press('Space');
+  await expect(vulnerable).toBeFocused();
+  await expect(vulnerable).toHaveAttribute('aria-pressed', 'true');
+  await expect(hardened).toHaveAttribute('aria-pressed', 'false');
+  await expect(policy.locator('.vuln-warning')).toBeVisible();
+  await expect(result(page)).toContainText('Draft edits are unverified');
+  await expect(result(page).locator('.banner')).toHaveCount(0);
+  await expect(verify).toBeDisabled();
+  await expect(claims).toHaveValue(text);
+
+  await hardened.press('Space');
+  await expect(hardened).toBeFocused();
+  await expect(hardened).toHaveAttribute('aria-pressed', 'true');
+  await expect(policy.locator('.vuln-warning')).toBeHidden();
+  await expect(verify).toBeDisabled();
+  await page.locator('[data-action="resign"]').press('Enter');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
+  await expect(result(page)).toContainText('No exp or nbf claim was present.');
+  const audit = await new AxeBuilder({ page }).include('#policy-panel').include('#result-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(audit.violations).toEqual([]);
+});
+
 test('the built-in scenario link reports the actual clipboard outcome and keeps keyboard focus', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await boot(page);
