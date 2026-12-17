@@ -192,7 +192,7 @@ async function runVerification(): Promise<void> {
   const focusWasInResult = resultContent.contains(document.activeElement);
   state.result = undefined;
   state.compareResults = undefined;
-  renderResultPanel(true);
+  renderResultPanel('checking');
   if (focusWasInResult) {
     root.querySelector<HTMLElement>('#result-heading')!.focus({ preventScroll: true });
   }
@@ -200,17 +200,22 @@ async function runVerification(): Promise<void> {
   const token = state.currentToken;
   let result: VerifyResult;
   let comparison: State['compareResults'];
-  if (state.compare) {
-    const [correct, vulnerable] = await Promise.all([
-      verifyCorrect(token, policy),
-      verifyVulnerable(token, policy),
-    ]);
-    comparison = { correct, vulnerable };
-    result = state.mode === 'correct' ? correct : vulnerable;
-  } else {
-    result = state.mode === 'correct'
-      ? await verifyCorrect(token, policy)
-      : await verifyVulnerable(token, policy);
+  try {
+    if (state.compare) {
+      const [correct, vulnerable] = await Promise.all([
+        verifyCorrect(token, policy),
+        verifyVulnerable(token, policy),
+      ]);
+      comparison = { correct, vulnerable };
+      result = state.mode === 'correct' ? correct : vulnerable;
+    } else {
+      result = state.mode === 'correct'
+        ? await verifyCorrect(token, policy)
+        : await verifyVulnerable(token, policy);
+    }
+  } catch {
+    if (revision === verificationRevision) renderResultPanel('unavailable');
+    return;
   }
   if (revision !== verificationRevision) return;
   state.compareResults = comparison;
@@ -571,7 +576,7 @@ function renderShareNote(): string {
   return `${tokenNote}<p class="hint" id="share-status" role="status"></p>`;
 }
 
-function renderResultPanel(checking = false): void {
+function renderResultPanel(verification: 'idle' | 'checking' | 'unavailable' = 'idle'): void {
   const scopeNote = `<p class="hint">${verifierScope}</p>`;
   const panel = root.querySelector('#result-content')!;
   const heading = root.querySelector('#result-heading')!;
@@ -580,13 +585,15 @@ function renderResultPanel(checking = false): void {
   const r = state.result;
   heading.textContent = r && state.compareResults ? '3 · Result — side by side' : '3 · Result';
   if (!r) {
-    const hint = hasDrafts()
-      ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.'
-      : 'Set a policy and press “Verify this token”.';
-    announcement.textContent = checking ? 'Checking the current token and policy…' : hint;
-    panel.innerHTML = checking
-      ? `${scopeNote}<p class="hint">Checking the current token and policy…</p>`
-      : `${scopeNote}<p class="hint">${hint}</p>`;
+    const hint = verification === 'checking'
+      ? 'Checking the current token and policy…'
+      : verification === 'unavailable'
+        ? 'Verification could not finish. No result is available for this check. Press “Verify this token” to retry.'
+        : hasDrafts()
+          ? 'Draft edits are unverified. In the decoded view, re-sign or apply the edits to check them, or reset the token.'
+          : 'Set a policy and press “Verify this token”.';
+    announcement.textContent = hint;
+    panel.innerHTML = `${scopeNote}<p class="hint">${hint}</p>`;
     return;
   }
   const timeNote = `<p class="hint" id="verification-time">${esc(verificationTimeNote(r.checkedAt))}</p><p class="hint" id="verification-time-policy">${esc(timePolicyNote)}</p>`;
