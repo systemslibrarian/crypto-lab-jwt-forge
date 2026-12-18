@@ -20,10 +20,18 @@ describe('ordinary compact JWT payload profile', () => {
     });
   });
 
+  it.each([[[]], [['']], [[7]], [[{}]], ['label']])('refuses malformed critical header metadata: %j', (crit) => {
+    expect(parseHeader({ crit })).toMatchObject({
+      ok: false,
+      reason: "The 'crit' header must be a non-empty list of parameter names.",
+    });
+  });
+
   it('reports an unsupported critical extension before proceeding', () => {
     expect(parseHeader({ b64: true, crit: ['b64'] })).toMatchObject({
       ok: false,
       invariantTriggered: 'crit must be understood (RFC 7515 §4.1.11)',
+      reason: 'This JWT profile implements no critical header extensions.',
     });
   });
 });

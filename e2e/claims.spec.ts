@@ -99,6 +99,7 @@ test('ordinary verification explains format and acceptance scope', async ({ page
   await expect(page.getByRole('button', { name: '✓ Hardened demo' })).toHaveAttribute('aria-pressed', 'true');
   await expect(result.locator('.headline')).toContainText('Signature verified and time-claim policy passed');
   await expect(result).toContainText('strict base64url and UTF-8');
+  await expect(result).toContainText('no crit or explicit b64 header');
   await expect(page.locator('#policy-panel')).toContainText('independently bind a trusted issuer');
   await expect(result).toContainText('does not validate the issuer, audience or token type');
   await expect(result).toContainText('check for replay');

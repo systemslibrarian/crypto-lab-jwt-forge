@@ -84,7 +84,7 @@ export async function verifyCorrect(
   step(
     'Token structurally valid?',
     'pass',
-    '3 segments, strict base64url and UTF-8, JSON object header+claims, alg present & known, crit ok',
+    '3 segments, strict base64url and UTF-8, JSON object header+claims, alg present & known, no crit or explicit b64 header',
   );
 
   const { header, claims, raw, signingInput } = parsed;

@@ -118,16 +118,17 @@ export function parseToken(token: string): ParseOutcome {
   // definition unrecognised → reject. A malformed/empty crit is also a reject.
   if ('crit' in header) {
     const crit = header.crit;
-    if (!Array.isArray(crit) || crit.length === 0) {
+    if (!Array.isArray(crit) || crit.length === 0 ||
+        crit.some(name => typeof name !== 'string' || name.length === 0)) {
       return {
         ok: false,
-        reason: "'crit' header is present but not a non-empty array",
+        reason: "The 'crit' header must be a non-empty list of parameter names.",
         invariantTriggered: 'crit must be understood (RFC 7515 §4.1.11)',
       };
     }
     return {
       ok: false,
-      reason: `unrecognised 'crit' header parameter(s): ${crit.join(', ')} — this verifier implements no critical extensions`,
+      reason: "This JWT profile implements no critical header extensions.",
       invariantTriggered: 'crit must be understood (RFC 7515 §4.1.11)',
     };
   }
