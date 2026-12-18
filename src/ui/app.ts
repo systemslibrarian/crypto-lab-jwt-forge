@@ -1,6 +1,6 @@
 import { generateSessionKeys, type SessionKeys } from '../jwt/keys.ts';
 import { sign } from '../jwt/sign.ts';
-import { isJsonObject } from '../jwt/parse.ts';
+import { isJsonObject, unsupportedB64 } from '../jwt/parse.ts';
 import { verifyCorrect } from '../jwt/verifyCorrect.ts';
 import { verifyVulnerable } from '../jwt/verifyVulnerable.ts';
 import type { AlgName, VerifierPolicy, VerifyResult, VerifierKey, JwtHeader, JwtClaims, SigningKey, TraceStep } from '../jwt/types.ts';
@@ -282,6 +282,7 @@ function renderTokenPanel(): void {
         ? '(empty — header declares alg:none)'
         : '(empty — no signature bytes supplied)');
       body = `
+      <p class="hint">These editors show parsed JSON. A repeated field displays its last value. The verifier checks the original compact header and payload segments, including their original bytes.</p>
       <div class="cards">
         <div class="card header">
           <div class="card-h" id="lbl-header">Header</div>
@@ -740,6 +741,10 @@ async function resign(): Promise<void> {
     rejectDraft('The payload claims must be a JSON object.', payloadTa.id);
     return;
   }
+  if ('b64' in header) {
+    rejectDraft(unsupportedB64, headerTa.id);
+    return;
+  }
   if (!isAlgName(header.alg)) {
     rejectDraft('Choose a signing algorithm supported by this lab: HS256, RS256, or ES256.', headerTa.id);
     return;
@@ -1148,7 +1153,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       </header>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
-      <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header. It implements no critical extensions.</p>
+      <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header and the b64 header extension.</p>
       <section class="panel" id="policy-panel"></section>
       <section class="panel" id="result-panel" aria-labelledby="result-heading">
         <h2 id="result-heading" tabindex="-1">3 · Result</h2>

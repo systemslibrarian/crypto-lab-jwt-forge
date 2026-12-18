@@ -9,6 +9,8 @@ test('token views follow keyboard tabs and preserve pending edits', async ({ pag
   const panel = page.getByRole('tabpanel');
   const payload = panel.getByRole('textbox', { name: 'Payload (claims)' });
   await expect(selectedTab).toHaveText('decoded');
+  await expect(panel).toContainText('A repeated field displays its last value');
+  await expect(panel).toContainText('the original compact header and payload segments');
   await expect(page.locator('#result-panel .headline')).toContainText('Signature verified and time-claim policy passed');
   await payload.fill('{"name":"Classroom example"}');
   await expect(page.locator('[data-action="verify"]')).toBeDisabled();
@@ -89,4 +91,17 @@ test('the raw paste form identifies the loaded verdict and keeps focus through v
   await expect(page.locator('#result-heading')).toBeFocused();
   await expect(result.locator('.banner.valid')).toHaveCount(0);
   await expect(result).toContainText('token expired');
+});
+
+test('the editor declines to sign an unsupported payload encoding', async ({ page }) => {
+  await page.goto('.');
+  const panel = page.getByRole('tabpanel', { name: 'decoded' });
+  const header = panel.getByRole('textbox', { name: 'Header' });
+  const draft = JSON.stringify({ ...JSON.parse(await header.inputValue()), b64: false });
+  await header.fill(draft);
+  await panel.getByRole('button', { name: 'Re-sign with the demo key' }).click();
+  await expect(panel.getByRole('alert')).toContainText('The b64 header is outside this lab');
+  await expect(header).toHaveValue(draft);
+  await expect(header).toBeFocused();
+  await expect(page.locator('#result-panel .banner.valid')).toHaveCount(0);
 });

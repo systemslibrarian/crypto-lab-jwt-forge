@@ -45,6 +45,8 @@ export function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export const unsupportedB64 = 'The b64 header is outside this lab’s compact JWT profile. Use the default base64url-encoded payload.';
+
 export function parseToken(token: string): ParseOutcome {
   const segments = token.split('.');
 
@@ -128,6 +130,12 @@ export function parseToken(token: string): ParseOutcome {
       reason: `unrecognised 'crit' header parameter(s): ${crit.join(', ')} — this verifier implements no critical extensions`,
       invariantTriggered: 'crit must be understood (RFC 7515 §4.1.11)',
     };
+  }
+
+  // RFC 7797 §§3 and 6 define b64 as an extension for JWS. This JWT
+  // profile supports the default encoding and no critical extensions.
+  if ('b64' in header) {
+    return { ok: false, reason: unsupportedB64, invariantTriggered: 'unsupported payload-encoding extension' };
   }
 
   return {
