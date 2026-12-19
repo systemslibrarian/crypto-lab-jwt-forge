@@ -1016,14 +1016,19 @@ function onClick(e: MouseEvent): void {
       void runVerification();
       break;
     }
-    case 'reset':
+    case 'reset': {
+      const hadFocus = document.activeElement === target;
       state.currentToken = state.baseToken;
       state.explanation = undefined;
       state.scenario = 'genuine';
       clearDrafts();
       renderTokenPanel();
+      if (hadFocus) {
+        root.querySelector<HTMLElement>('#token-panel [data-action="reset"]')?.focus({ preventScroll: true });
+      }
       void runVerification();
       break;
+    }
     case 'resign':
       void resign();
       break;

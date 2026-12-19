@@ -42,6 +42,41 @@ test('token views follow keyboard tabs and preserve pending edits', async ({ pag
   expect(scan.violations).toEqual([]);
 });
 
+test('reset restores the genuine token and keeps keyboard focus in both views', async ({ page }) => {
+  await page.goto('.');
+  const result = page.locator('#result-panel .banner.valid');
+  await expect(result).toBeVisible();
+
+  const decoded = page.getByRole('tab', { name: 'decoded', exact: true });
+  const raw = page.getByRole('tab', { name: 'raw', exact: true });
+  const payload = page.getByRole('textbox', { name: 'Payload (claims)' });
+  const genuinePayload = await payload.inputValue();
+  await payload.fill(JSON.stringify({ ...JSON.parse(genuinePayload), name: 'Classroom example é' }));
+  await page.getByRole('button', { name: 'Re-sign with the demo key' }).press('Enter');
+  await expect(result).toBeVisible();
+
+  const resetDecoded = page.getByRole('button', { name: 'Reset', exact: true });
+  await resetDecoded.press('Enter');
+  await expect(resetDecoded).toBeFocused();
+  await expect(payload).toHaveValue(genuinePayload);
+  await expect(result).toBeVisible();
+  await expect(decoded).toHaveAttribute('aria-selected', 'true');
+
+  await raw.press('Enter');
+  const token = page.getByRole('region', { name: 'Raw JWT' });
+  const original = await token.innerText();
+  const resetRaw = page.getByRole('button', { name: 'Reset to genuine token' });
+  await resetRaw.press('Enter');
+  await expect(resetRaw).toBeFocused();
+  await expect(token).toHaveText(original);
+  await expect(result).toBeVisible();
+  await expect(raw).toHaveAttribute('aria-selected', 'true');
+
+  const scan = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('demo re-signing keeps verification key selection independent', async ({ page }) => {
   await page.goto('.');
   const result = page.locator('#result-panel .headline');
