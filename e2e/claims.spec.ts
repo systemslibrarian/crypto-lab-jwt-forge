@@ -1181,6 +1181,40 @@ test('the decoded viewer distinguishes a missing signature from an unsecured dec
   expect(violations).toEqual([]);
 });
 
+test('ordinary re-sign identifies the rejected draft and preserves leading whitespace', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 860 });
+  await boot(page);
+  const editor = page.getByRole('tabpanel', { name: 'decoded' });
+  const payload = editor.getByRole('textbox', { name: 'Payload (claims)' });
+  const resign = editor.getByRole('button', { name: 'Re-sign with the demo key' });
+  const previous = JSON.parse(await payload.inputValue());
+  const invalid = '\n\n{"note":';
+
+  await payload.fill(invalid);
+  await resign.press('Enter');
+  await expect(payload).toBeFocused();
+  await expect(payload).toHaveAttribute('aria-invalid', 'true');
+  await expect(payload).toHaveAccessibleDescription(/Check the payload/);
+  await expect(payload).toHaveValue(invalid);
+  const scan = await new AxeBuilder({ page }).include('#token-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  const note = 'Classroom draft 📘';
+  const valid = '\n\n' + JSON.stringify({ ...previous, note });
+  await payload.fill(valid);
+  await expect(payload).not.toHaveAttribute('aria-invalid');
+  await expect(editor.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('[data-action="verify"]')).toBeDisabled();
+  await page.getByRole('tab', { name: 'raw', exact: true }).press('Enter');
+  await page.getByRole('tab', { name: 'decoded', exact: true }).press('Enter');
+  await expect(payload).toHaveValue(valid);
+
+  await resign.press('Enter');
+  await expect(headline(result(page))).toContainText('Signature verified and time-claim policy passed');
+  expect(decodeToken(await currentToken(page)).claims.note).toBe(note);
+});
+
 test('a refused demo re-sign keeps the edited claims available for a keyboard retry', async ({ page }) => {
   await page.addInitScript(() => {
     const exportKey = crypto.subtle.exportKey.bind(crypto.subtle);

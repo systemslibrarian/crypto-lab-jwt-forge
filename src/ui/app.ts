@@ -15,6 +15,8 @@ type HeldKeyId = 'rsaPublic' | 'hmac' | 'ecPublic';
 type TokenView = 'raw' | 'decoded' | 'diff';
 type ScenarioCode = 'genuine' | 'none' | 'confusion' | 'tamper' | 'token';
 
+type DraftFieldId = 'ta-header' | 'ta-payload';
+
 interface State {
   keys: SessionKeys;
   baseToken: string;
@@ -27,7 +29,7 @@ interface State {
   explanation?: AttackExplanation;
   flashPolicy: boolean;
   /** Inline error message for the token panel (replaces blocking alert()). */
-  tokenError?: string;
+  tokenError?: { message: string; field?: DraftFieldId };
   /** In-progress edits to the decoded JSON, preserved across tab switches. */
   draftHeader?: string;
   draftPayload?: string;
@@ -241,6 +243,9 @@ function esc(s: string): string {
 function renderTokenPanel(): void {
   const panel = root.querySelector('#token-panel')!;
   const decoded = decodeUnsafe(state.currentToken);
+  const draftErrorAttrs = (field: DraftFieldId): string => state.tokenError?.field === field
+    ? ' aria-invalid="true" aria-describedby="decoded-token-error"'
+    : '';
 
   const tabs = VIEWS
     .map(
@@ -271,7 +276,7 @@ function renderTokenPanel(): void {
         <div class="btn-row"><button class="btn" data-action="paste-apply">Inspect this token</button></div>
         <p id="paste-error" class="form-error" role="alert"></p>
       </div>
-      ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}`;
+      ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError.message)}</p>` : ''}`;
   } else if (state.view === 'decoded') {
     if (!decoded) {
       body = `<p class="hint">This token cannot be decoded. The viewer needs three compact segments and valid JSON objects for the header and payload. See the decision trace for the rejection reason.</p>`;
@@ -281,25 +286,29 @@ function renderTokenPanel(): void {
       const signatureText = decoded.sig || (decoded.header.alg === 'none'
         ? '(empty — header declares alg:none)'
         : '(empty — no signature bytes supplied)');
+      // The HTML parser skips the first newline after a textarea start tag.
+      // Supply that newline separately so leading draft whitespace survives rerenders.
       body = `
       <p class="hint">These editors show parsed JSON. A repeated field displays its last value. The verifier checks the original compact header and payload segments, including their original bytes.</p>
       <div class="cards">
         <div class="card header">
           <div class="card-h" id="lbl-header">Header</div>
           <label for="ta-header">JSON — controls the <code>alg</code></label>
-          <textarea id="ta-header" aria-labelledby="lbl-header" spellcheck="false">${esc(headerText)}</textarea>
+          <textarea id="ta-header" aria-labelledby="lbl-header" spellcheck="false"${draftErrorAttrs('ta-header')}>
+${esc(headerText)}</textarea>
         </div>
         <div class="card payload">
           <div class="card-h" id="lbl-payload">Payload (claims)</div>
           <label for="ta-payload">JSON — try setting <code>admin</code> or <code>exp</code></label>
-          <textarea id="ta-payload" aria-labelledby="lbl-payload" spellcheck="false">${esc(payloadText)}</textarea>
+          <textarea id="ta-payload" aria-labelledby="lbl-payload" spellcheck="false"${draftErrorAttrs('ta-payload')}>
+${esc(payloadText)}</textarea>
         </div>
         <div class="card signature">
           <div class="card-h">Signature</div>
           <div class="sig-bytes">${esc(signatureText)}</div>
         </div>
       </div>
-      ${state.tokenError ? `<p class="form-error" role="alert">⚠ ${esc(state.tokenError)}</p>` : ''}
+      ${state.tokenError ? `<p id="decoded-token-error" class="form-error" role="alert">⚠ ${esc(state.tokenError.message)}</p>` : ''}
       <div class="btn-row">
         <button class="btn" data-action="resign">Re-sign with the demo key</button>
         <button class="btn secondary" data-action="tamper">Apply edits, keep old signature (tamper)</button>
@@ -716,42 +725,42 @@ async function resign(): Promise<void> {
   const payloadTa = root.querySelector<HTMLTextAreaElement>('#ta-payload');
   if (!headerTa || !payloadTa) return;
   let header: unknown, claims: unknown;
-  const rejectDraft = (message: string, fieldId: string): void => {
-    state.tokenError = message;
+  const rejectDraft = (message: string, fieldId: DraftFieldId): void => {
+    state.tokenError = { message, field: fieldId };
     renderTokenPanel();
     root.querySelector<HTMLTextAreaElement>(`#${fieldId}`)?.focus();
   };
   try {
     header = JSON.parse(headerTa.value);
   } catch {
-    rejectDraft('Header or payload is not valid JSON. Check the header.', headerTa.id);
+    rejectDraft('Header or payload is not valid JSON. Check the header.', 'ta-header');
     return;
   }
   try {
     claims = JSON.parse(payloadTa.value);
   } catch {
-    rejectDraft('Header or payload is not valid JSON. Check the payload.', payloadTa.id);
+    rejectDraft('Header or payload is not valid JSON. Check the payload.', 'ta-payload');
     return;
   }
   if (!isJsonObject(header)) {
-    rejectDraft('The header must be a JSON object.', headerTa.id);
+    rejectDraft('The header must be a JSON object.', 'ta-header');
     return;
   }
   if (!isJsonObject(claims)) {
-    rejectDraft('The payload claims must be a JSON object.', payloadTa.id);
+    rejectDraft('The payload claims must be a JSON object.', 'ta-payload');
     return;
   }
   if ('b64' in header) {
-    rejectDraft(unsupportedB64, headerTa.id);
+    rejectDraft(unsupportedB64, 'ta-header');
     return;
   }
   if (!isAlgName(header.alg)) {
-    rejectDraft('Choose a signing algorithm supported by this lab: HS256, RS256, or ES256.', headerTa.id);
+    rejectDraft('Choose a signing algorithm supported by this lab: HS256, RS256, or ES256.', 'ta-header');
     return;
   }
   const key = signingKeyForAlg(header.alg);
   if (!key) {
-    rejectDraft('alg:none has no signing key — use an attack launcher to build an unsecured token.', headerTa.id);
+    rejectDraft('alg:none has no signing key — use an attack launcher to build an unsecured token.', 'ta-header');
     return;
   }
   const revision = ++verificationRevision;
@@ -762,7 +771,7 @@ async function resign(): Promise<void> {
   const restoreFocus = resignButton !== null && document.activeElement === resignButton;
 
   if (signed === null) {
-    state.tokenError = 'No new token was signed. Your edits are still here. Try Re-sign again.';
+    state.tokenError = { message: 'No new token was signed. Your edits are still here. Try Re-sign again.' };
   } else {
     state.currentToken = signed;
     state.explanation = undefined;
@@ -783,7 +792,7 @@ function tamper(): void {
     header = JSON.parse(headerTa.value);
     claims = JSON.parse(payloadTa.value);
   } catch {
-    state.tokenError = 'Header or payload is not valid JSON.';
+    state.tokenError = { message: 'Header or payload is not valid JSON.' };
     renderTokenPanel();
     return;
   }
@@ -1127,6 +1136,13 @@ function onInput(e: Event): void {
   if (t.id === 'ta-header') state.draftHeader = (t as HTMLTextAreaElement).value;
   else if (t.id === 'ta-payload') state.draftPayload = (t as HTMLTextAreaElement).value;
   else return;
+
+  if (state.tokenError && (!state.tokenError.field || state.tokenError.field === t.id)) {
+    state.tokenError = undefined;
+    t.removeAttribute('aria-invalid');
+    t.removeAttribute('aria-describedby');
+    root.querySelector('#decoded-token-error')?.remove();
+  }
 
   ++verificationRevision;
   if (wasEditing) return;
