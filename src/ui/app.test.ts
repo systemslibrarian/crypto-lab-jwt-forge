@@ -195,6 +195,25 @@ describe('UI: token-view tabs preserve edits', () => {
     expect(ta2.value).toBe('{"edited":true}');
   });
 
+  it('keeps leading blank lines and literal markup in both draft editors when switching tabs', async () => {
+    await mountApp(app);
+    await waitFor(() => !!banner());
+    const drafts = {
+      '#ta-header': '\n\n{"alg":"RS256","typ":"JWT"}\n',
+      '#ta-payload': '\n{"note":"</textarea> & café"}  \n',
+    };
+    for (const [selector, draft] of Object.entries(drafts)) {
+      const editor = app.querySelector<HTMLTextAreaElement>(selector)!;
+      editor.value = draft;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    click('[data-action="view"][data-view="raw"]');
+    click('[data-action="view"][data-view="decoded"]');
+    for (const [selector, draft] of Object.entries(drafts)) {
+      expect(app.querySelector<HTMLTextAreaElement>(selector)!.value).toBe(draft);
+    }
+  });
+
   it('retires the previous verdict as soon as the visible token draft changes', async () => {
     await mountApp(app);
     await waitFor(() => !!banner());

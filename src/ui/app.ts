@@ -281,27 +281,21 @@ function renderTokenPanel(): void {
     if (!decoded) {
       body = `<p class="hint">This token cannot be decoded. The viewer needs three compact segments and valid JSON objects for the header and payload. See the decision trace for the rejection reason.</p>`;
     } else {
-      const headerText = state.draftHeader ?? JSON.stringify(decoded.header, null, 2);
-      const payloadText = state.draftPayload ?? JSON.stringify(decoded.claims, null, 2);
       const signatureText = decoded.sig || (decoded.header.alg === 'none'
         ? '(empty — header declares alg:none)'
         : '(empty — no signature bytes supplied)');
-      // The HTML parser skips the first newline after a textarea start tag.
-      // Supply that newline separately so leading draft whitespace survives rerenders.
       body = `
       <p class="hint">These editors show parsed JSON. A repeated field displays its last value. The verifier checks the original compact header and payload segments, including their original bytes.</p>
       <div class="cards">
         <div class="card header">
           <div class="card-h" id="lbl-header">Header</div>
           <label for="ta-header">JSON — controls the <code>alg</code></label>
-          <textarea id="ta-header" aria-labelledby="lbl-header" spellcheck="false"${draftErrorAttrs('ta-header')}>
-${esc(headerText)}</textarea>
+          <textarea id="ta-header" aria-labelledby="lbl-header" spellcheck="false"${draftErrorAttrs('ta-header')}></textarea>
         </div>
         <div class="card payload">
           <div class="card-h" id="lbl-payload">Payload (claims)</div>
           <label for="ta-payload">JSON — try setting <code>admin</code> or <code>exp</code></label>
-          <textarea id="ta-payload" aria-labelledby="lbl-payload" spellcheck="false"${draftErrorAttrs('ta-payload')}>
-${esc(payloadText)}</textarea>
+          <textarea id="ta-payload" aria-labelledby="lbl-payload" spellcheck="false"${draftErrorAttrs('ta-payload')}></textarea>
         </div>
         <div class="card signature">
           <div class="card-h">Signature</div>
@@ -325,6 +319,13 @@ ${esc(payloadText)}</textarea>
     <div class="tabs" role="tablist" aria-label="Token views">${tabs}</div>
     <div id="token-view" role="tabpanel" aria-labelledby="token-tab-${state.view}" tabindex="0">${body}</div>
     <p class="notwhat">Not a JWE: this is JWS (signatures), not encryption — contents are readable by anyone. Session keys stay in memory. A copied link for a custom token contains the complete token.</p>`;
+  if (state.view === 'decoded' && decoded) {
+    // Set editor values directly so HTML parsing cannot change a draft's whitespace.
+    panel.querySelector<HTMLTextAreaElement>('#ta-header')!.value =
+      state.draftHeader ?? JSON.stringify(decoded.header, null, 2);
+    panel.querySelector<HTMLTextAreaElement>('#ta-payload')!.value =
+      state.draftPayload ?? JSON.stringify(decoded.claims, null, 2);
+  }
 }
 
 function renderDiff(): string {
