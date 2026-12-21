@@ -115,3 +115,15 @@ npm run dev
 *Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
 
 *"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
+
+## Further reading
+
+<!-- BEGIN GENERATED FURTHER READING -->
+
+- **JWS specification.** M. Jones, J. Bradley, N. Sakimura. JSON Web Signature (JWS). RFC 7515, 2015. [doi:10.17487/RFC7515](https://doi.org/10.17487/RFC7515). The signed-message format and verification specification.
+- **JWT specification.** M. Jones, J. Bradley, N. Sakimura. JSON Web Token (JWT). RFC 7519, 2015. [doi:10.17487/RFC7519](https://doi.org/10.17487/RFC7519). The token claims and encoding specification.
+- **JWT implementation guidance.** Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020. [doi:10.17487/RFC8725](https://doi.org/10.17487/RFC8725). The published best current practices for JWT implementations.
+
+<!-- END GENERATED FURTHER READING -->
+
+The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.

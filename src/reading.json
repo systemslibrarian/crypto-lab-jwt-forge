@@ -1,0 +1,26 @@
+[
+  {
+    "doi": "10.17487/RFC7515",
+    "citation": "M. Jones, J. Bradley, N. Sakimura. JSON Web Signature (JWS). RFC 7515, 2015.",
+    "catalogId": "CL27403",
+    "checkedUtc": "2026-12-21",
+    "label": "JWS specification",
+    "note": "The signed-message format and verification specification."
+  },
+  {
+    "doi": "10.17487/RFC7519",
+    "citation": "M. Jones, J. Bradley, N. Sakimura. JSON Web Token (JWT). RFC 7519, 2015.",
+    "catalogId": "CL27397",
+    "checkedUtc": "2026-12-21",
+    "label": "JWT specification",
+    "note": "The token claims and encoding specification."
+  },
+  {
+    "doi": "10.17487/RFC8725",
+    "citation": "Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020.",
+    "catalogId": "CL27399",
+    "checkedUtc": "2026-12-21",
+    "label": "JWT implementation guidance",
+    "note": "The published best current practices for JWT implementations."
+  }
+]
