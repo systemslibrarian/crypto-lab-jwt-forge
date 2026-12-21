@@ -365,6 +365,45 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
   .banner, .panel, .card, fieldset, .pill { border: 1px solid CanvasText; }
 }
 
+/* ---- Student Challenge (the shared panel brings its own stylesheet) ---- */
+.lab > .challenge-callout { margin: 0; background: color-mix(in srgb, var(--accent) 14%, var(--panel)); }
+.challenge-callout a { font-weight: 700; }
+#challenge {
+  /* The shared panel reads these names. They point at this lab's own colours. */
+  --student-accent: var(--accent);
+  --student-accent-hover: var(--accent);
+  --student-accent-ink: #2a2206;
+  --student-bg: var(--code-bg);
+  --student-bg-raised: var(--panel-2);
+  --student-surface: var(--panel);
+  --student-surface-2: var(--panel-2);
+  --student-surface-3: var(--border);
+  --student-border: var(--border);
+  --student-border-strong: var(--muted);
+  --student-text: var(--text);
+  --student-text-dim: var(--text);
+  --student-text-muted: var(--muted);
+  --student-neutral: var(--text);
+  --student-neutral-bg: var(--panel-2);
+  --student-ok: var(--safe);
+  --student-ok-bg: var(--safe-bg);
+  --student-ok-ink: var(--text);
+  --student-warning: var(--sig-tint);
+  --student-warning-bg: var(--sig-bg);
+  --student-alarm: var(--danger);
+  --student-alarm-bg: var(--danger-bg);
+  --student-alarm-ink: var(--text);
+  --student-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  box-sizing: border-box;
+  width: calc(100% - 2rem);
+  max-width: 1068px;
+  margin: 0 auto 1.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  scroll-margin-top: 5rem;
+}
+
 #further-reading, #further-reading * { box-sizing: border-box; }
 #further-reading {
   width: calc(100% - 2rem);

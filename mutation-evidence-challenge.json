@@ -1,0 +1,118 @@
+{
+  "recordedAt": "2026-12-21T22:18:13.653Z",
+  "testFile": "src/challenge/jwt-forgery.test.ts",
+  "sourceSha256": "b2746460f7e3ef9310398090fea7c992249a7b40608bd4101721b2299bf5af21",
+  "baselineArtifactSha256": "f7c1ba80ccff17b7ea0dc88f22f4be1cfc8612eae7590d0ad99d66ce71ff2f8c",
+  "restoredArtifactSha256": "f7c1ba80ccff17b7ea0dc88f22f4be1cfc8612eae7590d0ad99d66ce71ff2f8c",
+  "mutations": [
+    {
+      "name": "any accepted token counts as the named mistake",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "fa3287ffbbd03e6c5baae5714bd1af406cf11a15b0a567be22930b3089aab1ff",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the user may change",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "878ae482d19ae4d01674fd5c07d62d991a0231b4dee2bd8e195ca82996e8337a",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "admin may be text or a number",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "c78a5c164d2be1427fb21bf5a73a069d576ad881a4144f77959fc90c66db0e9c",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the hardened decision is ignored",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "435cb08f3e6f1ddebb9a9f4d0ed8cb175f5e126a7ca91c25f0ad29b9781ec912",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the named mistake is dropped from the win",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "a9cf75b4696b4ede4d8cef5dea00c8b30c0e413773b3a64180835f32226427e5",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the same user is dropped from the win",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "949b59ad14fd3872f99727eb88522393a766268ef541ee39c14d2a4b0c757e73",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "admin is dropped from the win",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "8c05e0111f6b0b016019f2c3c9e0dbc4301fc0b2d075305f65c5c275263fc590",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the hardened refusal is dropped from the win",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "c0f2821b0f0b159223c3e2efd4061b6c54b97a99b6ddbc41c0f3eeb926470619",
+      "failedTest": "needs the named mistake, the same user, admin true and a hardened refusal, each on its own"
+    },
+    {
+      "name": "the service also allows alg none",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "af1201ba3ec88ef0d6ce052e14ab0c5450682d04a8dea5c903ff302511e4f11a",
+      "failedTest": "is won by the matching attack in fresh games and never by the old signature"
+    },
+    {
+      "name": "the verifiers use the wrong time",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "c5f41dcec9614a9e41e0c04b3a81eef7c2c95b17bc0c2bc80a0254af6afe2e7b",
+      "failedTest": "judges the OpenSSL tokens and the RFC 7515 examples as the published values require"
+    },
+    {
+      "name": "every game has the same user",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "1b7bdde65967851c340a8118ff05aa0738673634679ff836da0540fadc505cf5",
+      "failedTest": "issues a new key and a new ordinary user for every game"
+    },
+    {
+      "name": "the user is already an admin",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "7dd976e9a724f856447c7b29f57bcb031f3812d2b7d9abff4ef2be14c88a55c8",
+      "failedTest": "issues a new key and a new ordinary user for every game"
+    },
+    {
+      "name": "the public key is withheld",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "0ce94fc0961298b3db50c697729b19011d9fe3345b111bc7e8c55d4b481a399a",
+      "failedTest": "pins the free info calls, the service algorithm and the values each exercise discloses"
+    },
+    {
+      "name": "more free calls than the page says",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "0c505765529d2af3d98eac49e03e52a92149db4e514f7d5280c96c549039b169",
+      "failedTest": "pins the free info calls, the service algorithm and the values each exercise discloses"
+    },
+    {
+      "name": "the call limit is not enforced",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "5977603b1017d03304312cca0000863a3a9915e73e85d6189740dd879261c28d",
+      "failedTest": "stops the game on a wrong return type, an argument to info() or too many calls"
+    },
+    {
+      "name": "an empty answer is accepted",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "b18394074aa34190e804415a35cc49b7b992716bcab9c4edad175cf29f5d8be1",
+      "failedTest": "stops the game on a wrong return type, an argument to info() or too many calls"
+    },
+    {
+      "name": "bytes are quietly turned into text",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "99cced783347e9e667a6a9b97ec37b62798dc673d16e9a46661a01f10b9463ad",
+      "failedTest": "stops the game on a wrong return type, an argument to info() or too many calls"
+    },
+    {
+      "name": "info() accepts an argument",
+      "file": "src/challenge/jwt-forgery.ts",
+      "artifactSha256": "7d9a9e30687060dd17a17587907d8fabdb3f517b1b0fb2dc59a51cd11e845fd3",
+      "failedTest": "stops the game on a wrong return type, an argument to info() or too many calls"
+    }
+  ],
+  "allKilled": true
+}

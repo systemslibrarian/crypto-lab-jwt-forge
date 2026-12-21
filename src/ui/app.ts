@@ -1173,6 +1173,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
           <p class="cl-hero-why-text">A signature authenticates the token under the selected key. The application must also bind that key to a trusted issuer and check the intended audience before using the claims.</p>
         </aside>
       </header>
+      <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
       <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header and the b64 header extension.</p>

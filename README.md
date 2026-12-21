@@ -12,7 +12,8 @@ readable by anyone. The security model is mixed: HS256 is symmetric (one shared 
 while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). This workbench uses one verification key selected in the policy controls. [RFC 7515 §4.1.4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4.1.4) describes `kid` as a hint that applications may use among configured candidate keys. The application establishes the key’s binding to a trusted issuer separately. The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
 confusion — concrete, by running the same forged token against a *hardened demo* verifier and a
-deliberately *vulnerable* one.
+deliberately *vulnerable* one. In the **Challenge**, students write both forgeries themselves
+in Python and measure how often they work.
 
 > **Scope.** Not production crypto — a teaching demo. The signature operations are real, but the lab deliberately includes vulnerable verification paths and does not implement a complete authentication or authorization system. Use invented data and a maintained, reviewed JWT library for deployments.
 
@@ -65,6 +66,38 @@ and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
 
 **JOSE status (November 6, 2026):** The IESG [approved draft-ietf-jose-deprecate-none-rsa15](https://datatracker.ietf.org/doc/draft-ietf-jose-deprecate-none-rsa15/), which is awaiting RFC publication. [Draft-08 §5](https://datatracker.ietf.org/doc/html/draft-ietf-jose-deprecate-none-rsa15-08#section-5) calls for JWS `none` to be disabled by default; any necessary exception must be limited to specific objects or operations, not a global setting. The `none` checkbox here is a teaching control and cannot express such a scoped exception. The draft also addresses JWE `RSA1_5` encryption, which this JWS-only lab does not implement; it does not deprecate RS256 signatures. The forged-token exercise remains intentionally available.
 
+## Challenge: Write the Forgeries in Python
+
+The [Challenge panel](https://systemslibrarian.github.io/crypto-lab-jwt-forge/#challenge) lets
+students write and run Python in the page. It has two exercises, both at beginner level.
+
+| Exercise | What the program receives | What it must return |
+| --- | --- | --- |
+| No signature (`alg: none`) | the signed token of a normal user | an admin token that needs no signature |
+| Key confusion | the same kind of token and the service's public key | an admin token signed with HS256, using the public key as the secret |
+
+Every game makes a new RSA key and a new user who is not an admin. A game is won only when
+all of these are true:
+
+1. The vulnerable verifier accepts the token through the mistake named in the exercise.
+2. The token still belongs to the same user.
+3. The token says `"admin": true`.
+4. The hardened verifier refuses the same token.
+
+The page counts wins over 10 to 20 fresh games and shows the success rate with a 95%
+interval. The two worked solutions win every game. The starters win none, and neither does a
+token whose payload was changed while the old signature was kept. An exception, a wrong return
+type or a timeout stops the run as an error and is never counted as a win. The result is about
+the two verifiers in this lab, not about a real JWT library.
+
+The verifiers are the same ones the exhibits use, in `src/jwt/`. The rules of the game are in
+`src/challenge/jwt-forgery.ts`. Python runs in the browser with Pyodide, which is served from
+this site and is loaded only after the first run.
+
+**Python kit.** The panel links to `jwt-forge-python-kit.zip`, which plays the same games on
+your own computer. It needs Python 3.10 or newer and nothing else. Its source is in
+[`python/`](python/), with its own [README](python/README.md).
+
 ## What Can Go Wrong
 
 - Trusting the token's own `alg` header lets an attacker set `alg:none` and strip the signature entirely.
@@ -101,6 +134,27 @@ cd crypto-lab-jwt-forge
 npm install
 npm run dev
 ```
+
+## Build & Verify
+
+```bash
+npm test                          # unit tests and the Python kit tests
+npm run build                     # type check and production build
+npm run test:e2e                  # browser and accessibility tests on that build
+npm run test:challenge-mutations  # proves that the Challenge tests notice a broken rule
+```
+
+- **114 unit tests**, 8 of them for the Challenge. They include the published examples in
+  RFC 7515 appendices A.2 and A.5.
+- **10 tests for the Python kit**, which has its own separate Python version of both verifiers.
+- **63 browser tests**. They run real Python in the page, and they check the panel after
+  a finished run and after an error for accessibility problems.
+- **18 deliberate mistakes** in the rules of the Challenge, applied one at a time. Each one
+  changes the production build and makes a named test fail. The measured hashes are in
+  `mutation-evidence-challenge.json`.
+
+`python/fixtures/jwt-forgery.json` holds the tokens that the page and the kit must both judge
+in the same way. They were made with the OpenSSL command line, not with this lab's code.
 
 ## Related Demos
 
