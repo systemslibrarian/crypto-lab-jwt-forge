@@ -8,6 +8,7 @@ The exercise is read from the file name. Add --exercise to choose it yourself.
 """
 
 import argparse
+import copy
 import inspect
 import math
 import sys
@@ -46,11 +47,55 @@ def choose_exercise(path, wanted):
     raise SystemExit(f"Which exercise is this? Add --exercise with one of: {', '.join(lab.EXERCISES)}")
 
 
+def open_oracle(game):
+    """Return the `oracle` that your program receives, and a list of the errors it causes.
+
+    As on the page, `oracle` has the methods of this game and nothing else, and the first
+    broken rule ends the game, even when your program catches the error.
+    """
+    names = [name for name in dir(game) if not name.startswith("_") and name != "finish" and callable(getattr(game, name))]
+    errors = []
+
+    class Oracle:
+        __slots__ = ()
+
+        def __getattr__(self, name):
+            raise AttributeError(f"The oracle has no method {name!r}. This game offers: {', '.join(names)}.")
+
+        def __repr__(self):
+            return f"<oracle: {', '.join(names)}>"
+
+    def add(name):
+        method = getattr(game, name)
+
+        def call(*arguments):
+            if not errors:
+                try:
+                    return copy.deepcopy(method(*arguments))
+                except Exception as error:
+                    errors.append(error)
+            raise errors[0]
+
+        call.__name__, call.__doc__ = name, method.__doc__
+        setattr(Oracle, name, staticmethod(call))
+
+    for name in names:
+        add(name)
+    return Oracle(), errors
+
+
 def play(program, exercise):
     """Play one fresh game and return its result."""
     game = lab.create_game(exercise)
-    no_argument = program.__name__ == "build_input" and not inspect.signature(program).parameters
-    return game.finish(program() if no_argument else program(game))
+    oracle, errors = open_oracle(game)
+    if program.__name__ == "build_input" and not inspect.signature(program).parameters:
+        program.__globals__["oracle"] = oracle
+        answer = program()
+    else:
+        answer = program(oracle)
+    if errors:
+        raise errors[0]
+    return game.finish(answer)
 
 
 def wilson(wins, trials):
