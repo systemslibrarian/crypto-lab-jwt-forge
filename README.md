@@ -9,7 +9,7 @@ is no signature or MAC to verify. See [RFC 7515 Appendix A.5](https://www.rfc-ed
 and [RFC 7519 §6](https://www.rfc-editor.org/rfc/rfc7519.html#section-6). A verified signature
 authenticates the token under the selected verification key. Its contents stay
 readable by anyone. The security model is mixed: HS256 is symmetric (one shared secret),
-while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). This workbench uses one verification key selected in the policy controls. [RFC 7515 §4.1.4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4.1.4) describes `kid` as a hint that applications may use among configured candidate keys. The application establishes the key’s binding to a trusted issuer separately. The demo
+while RS256 and ES256 are asymmetric (a private key signs, a public key verifies). This workbench uses one verification key selected in the policy controls. [RFC 7515 §4.1.4](https://www.rfc-editor.org/rfc/rfc7515.html#section-4.1.4) describes `kid` as a hint that applications may use among configured candidate keys. The application establishes the key’s binding to a trusted issuer separately. The workbench uses locally configured keys and ignores token-supplied key URLs (`jku` and `x5u`). [RFC 8725 §3.10](https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10) gives deployed applications guidance for untrusted key-location hints. The demo
 exists to make two classic structural verification bugs — `alg:none` and HS/RS key
 confusion — concrete, by running the same forged token against a *hardened demo* verifier and a
 deliberately *vulnerable* one. In the **Challenge**, students write both forgeries themselves

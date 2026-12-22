@@ -89,6 +89,20 @@ const headline = (scope: Locator): Locator => scope.locator('.headline').first()
 
 // ---- 1. the genuine token ------------------------------------------------------
 
+test('ordinary verification scopes local key selection', async ({ page }) => {
+  await boot(page);
+  const policy = page.locator('#policy-panel');
+  await expect(policy).toContainText('The hardened demo uses the local key selected here.');
+  await expect(policy).toContainText('ignores token-supplied key URLs (jku and x5u)');
+  await expect(policy.getByRole('link', { name: 'RFC 8725 §3.10' })).toHaveAttribute(
+    'href', 'https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10',
+  );
+  await expect(result(page).locator('.headline')).toContainText('Signature verified and time-claim policy passed');
+  const scan = await new AxeBuilder({ page }).include('#policy-panel')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('ordinary verification explains format and acceptance scope', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await boot(page);

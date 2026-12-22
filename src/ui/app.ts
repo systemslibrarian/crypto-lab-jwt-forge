@@ -415,6 +415,7 @@ function renderPolicyPanel(): void {
       <legend>Key the verifier holds</legend>
       <div class="radios">${radios}</div>
       <p class="hint">This exercise uses the one verification key selected here. Applications with several configured candidates may use <code>kid</code> as a key-selection hint. The application must independently bind a trusted issuer to the verification key.</p>
+      <p class="hint">The hardened demo uses the local key selected here. This workbench ignores token-supplied key URLs (<code>jku</code> and <code>x5u</code>). <a href="https://www.rfc-editor.org/rfc/rfc8725.html#section-3.10">RFC 8725 §3.10</a> explains how to handle untrusted key-location hints in deployed applications.</p>
     </fieldset>
 
     <fieldset>
