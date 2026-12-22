@@ -118,11 +118,14 @@ def play(program, exercise):
     """Play one fresh game and return its result."""
     game = lab.create_game(exercise)
     oracle, errors = open_oracle(game)
-    if program.__name__ == "build_input" and not inspect.signature(program).parameters:
-        program.__globals__["oracle"] = oracle
-        answer = program()
-    else:
-        answer = program(oracle)
+    try:
+        if program.__name__ == "build_input" and not inspect.signature(program).parameters:
+            program.__globals__["oracle"] = oracle
+            answer = program()
+        else:
+            answer = program(oracle)
+    except SystemExit:
+        raise RuntimeError("your program called exit(): return an answer instead") from None
     if errors:
         raise errors[0]
     return game.finish(as_sent(answer))

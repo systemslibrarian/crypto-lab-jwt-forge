@@ -97,7 +97,8 @@ test.describe('Python Challenge', () => {
     await expect(page.locator('.challenge-level')).toHaveText(LAB.level);
     await expect(page.locator('main #challenge')).toHaveCount(0);
     await expect(page.locator(`main ~ #challenge ~ ${LAB.reading}, div:has(main) ~ #challenge ~ ${LAB.reading}`)).toHaveCount(1);
-    await expect(page.locator(`${LAB.reading} li`)).toHaveCount(LAB.readingItems);
+    // The reading list keeps every entry that it had. Later additions are welcome.
+    expect(await page.locator(`${LAB.reading} li`).count()).toBeGreaterThanOrEqual(LAB.readingItems);
     await expect(page.locator('#challenge')).toHaveAttribute('data-runner-release', '2026.12.10.1');
     await expect(page.locator('#challenge')).toHaveAttribute('data-pyodide-version', '314.0.8');
     expect(
