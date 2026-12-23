@@ -98,6 +98,9 @@ this site and is loaded only after the first run.
 your own computer. It needs Python 3.10 or newer and nothing else. Its source is in
 [`python/`](python/), with its own [README](python/README.md).
 
+Run only your own or trusted Python files. The native runner executes the selected file with your
+local account’s permissions, including access to files and the network available to that account.
+
 ## What Can Go Wrong
 
 - Trusting the token's own `alg` header lets an attacker set `alg:none` and strip the signature entirely.

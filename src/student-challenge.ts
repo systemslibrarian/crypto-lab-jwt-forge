@@ -1,3 +1,4 @@
+import { addNativeKitNotice } from './native-kit-notice';
 import 'crypto-lab-hidden-bit/experiments/style.css';
 import {
   mountStudentWorkspace,
@@ -128,5 +129,6 @@ export function mountJwtForgeChallenge(panel: HTMLElement): StudentWorkspace {
     maxTrials: 20,
     pythonKit: { href: 'jwt-forge-python-kit.zip', label: 'Download the Python kit' },
     exportFilename: 'jwt-forge-challenge.json',
+    onMount: (mounted) => { addNativeKitNotice(mounted); },
   });
 }
