@@ -156,12 +156,6 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 `python/fixtures/jwt-forgery.json` holds the tokens that the page and the kit must both judge
 in the same way. They were made with the OpenSSL command line, not with this lab's code.
 
----
-
-*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
-
-*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
-
 ## Further reading
 
 <!-- BEGIN GENERATED FURTHER READING -->
@@ -191,3 +185,9 @@ The page and this list share `src/reading.json`. Run `npm run reading:write` in 
 - [Padding Oracle](https://systemslibrarian.github.io/crypto-lab-padding-oracle/)
 
 <!-- END GENERATED RELATED DEMOS -->
+
+---
+
+*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
+
+*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*

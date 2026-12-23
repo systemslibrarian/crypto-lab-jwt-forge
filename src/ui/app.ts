@@ -1175,6 +1175,16 @@ export async function mountApp(el: HTMLElement): Promise<void> {
         </aside>
       </header>
       <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
+      <nav class="exhibit-strip" aria-label="Exhibits">
+        <ol role="list">
+          <li><a class="exhibit-strip-item" href="#tour"><span class="exhibit-strip-num" aria-hidden="true">01</span> Guided tour</a></li>
+          <li><a class="exhibit-strip-item" href="#token-panel"><span class="exhibit-strip-num" aria-hidden="true">02</span> Token</a></li>
+          <li><a class="exhibit-strip-item" href="#policy-panel"><span class="exhibit-strip-num" aria-hidden="true">03</span> Verifier policy</a></li>
+          <li><a class="exhibit-strip-item" href="#result-panel"><span class="exhibit-strip-num" aria-hidden="true">04</span> Result</a></li>
+          <li><a class="exhibit-strip-item" href="#attacks"><span class="exhibit-strip-num" aria-hidden="true">05</span> Attack launchers</a></li>
+          <li><a class="exhibit-strip-item" href="#challenge"><span class="exhibit-strip-num" aria-hidden="true">06</span> Challenge</a></li>
+        </ol>
+      </nav>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
       <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header and the b64 header extension.</p>
