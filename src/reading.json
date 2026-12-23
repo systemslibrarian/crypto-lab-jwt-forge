@@ -45,7 +45,7 @@
     "catalogId": "CL27907",
     "checkedUtc": "2026-12-23",
     "label": "Cryptographic flaws in JWT applications",
-    "note": "Presents JWTKey, a tool that finds cryptographic vulnerabilities in applications that use JWTs by static analysis of their source code. Where this lab shows two verifier mistakes by hand, the paper looks for cryptographic mistakes in real JWT application code."
+    "note": "Presents JWTKey, a tool that uses static analysis to detect cryptographic vulnerabilities in applications that use JWTs. Where this lab shows two verifier mistakes by hand, the paper searches JWT applications for cryptographic mistakes automatically."
   },
   {
     "doi": "10.1109/SP63933.2026.00116",
