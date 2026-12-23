@@ -142,24 +142,35 @@
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
-    <p>Construction papers and implementation specifications for the components used in this lab.</p>
-    <ul>
+    <p>The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.</p>
+    <ul role="list">
       <li><strong>JWS specification.</strong> M. Jones, J. Bradley, N. Sakimura. JSON Web Signature (JWS). RFC 7515, 2015. <a href="https://doi.org/10.17487/RFC7515" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC7515</a>. The signed-message format and verification specification.</li>
       <li><strong>JWT specification.</strong> M. Jones, J. Bradley, N. Sakimura. JSON Web Token (JWT). RFC 7519, 2015. <a href="https://doi.org/10.17487/RFC7519" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC7519</a>. The token claims and encoding specification.</li>
+      <li><strong>JWA algorithm identifiers.</strong> M. Jones. JSON Web Algorithms (JWA). RFC 7518, 2015. <a href="https://doi.org/10.17487/RFC7518" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC7518</a>. Registers the algorithm identifiers that a JWS header can name, among them HS256, RS256, ES256 and none: the values that both of this lab’s verifiers read from the alg header.</li>
+      <li><strong>Original HMAC paper.</strong> Mihir Bellare, Ran Canetti, Hugo Krawczyk. Keying Hash Functions for Message Authentication. Advances in Cryptology — CRYPTO ’96, LNCS 1109, Springer, 1996, pp. 1-15. <a href="https://doi.org/10.1007/3-540-68697-5_1" target="_blank" rel="noopener noreferrer">doi:10.1007/3-540-68697-5_1</a>. The paper that introduced HMAC, the keyed-hash message authentication code that HS256 computes with SHA-256. A MAC proves something only while its key stays secret; the key-confusion exhibit and the second Challenge exercise make a verifier use the public RSA key as that key.</li>
       <li><strong>JWT implementation guidance.</strong> Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020. <a href="https://doi.org/10.17487/RFC8725" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC8725</a>. The published best current practices for JWT implementations.</li>
+      <li><strong>Cryptographic flaws in JWT applications.</strong> Bowen Xu, Shijie Jia, Jingqiang Lin, Fangyu Zheng, Yuan Ma, Limin Liu, Xiaozhuo Gu, Li Song. JWTKey: Automatic Cryptographic Vulnerability Detection in JWT Applications. Computer Security – ESORICS 2023, LNCS, Springer, 2024, pp. 263-282. <a href="https://doi.org/10.1007/978-3-031-51479-1_14" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-031-51479-1_14</a>. Presents JWTKey, a tool that finds cryptographic vulnerabilities in applications that use JWTs by static analysis of their source code. Where this lab shows two verifier mistakes by hand, the paper looks for cryptographic mistakes in real JWT application code.</li>
+      <li><strong>Audience injection attacks.</strong> Pedram Hosseyni, Ralf Küsters, Tim Würtele. Audience Injection Attacks: A New Class of Attacks on Web-Based Authorization and Authentication Standards. 2026 IEEE Symposium on Security and Privacy (SP), IEEE, 2026, pp. 4054-4071. <a href="https://doi.org/10.1109/SP63933.2026.00116" target="_blank" rel="noopener noreferrer">doi:10.1109/SP63933.2026.00116</a>. Introduces audience injection attacks on OAuth 2.0, OpenID Connect, FAPI and related standards: when signature-based client authentication is used with two or more server endpoints, the way it handles audiences lets an attacker impersonate users. A research example of this lab’s warning that a valid signature is not authorization, which the audience example in the Verifier policy panel and the README make.</li>
     </ul>
   </section>
 
 <!-- END GENERATED FURTHER READING -->
+    <!-- BEGIN GENERATED RELATED DEMOS -->
+
+<nav class="related-demos" aria-labelledby="related-demos-title">
+    <h2 id="related-demos-title">Related demos</h2>
+    <ul role="list">
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/">ECDSA Forge</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-rsa-forge/">RSA Forge</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-ed25519-forge/">Ed25519 Forge</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/">Timing Oracle</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-padding-oracle/">Padding Oracle</a></li>
+    </ul>
+  </nav>
+
+<!-- END GENERATED RELATED DEMOS -->
 
 <footer class="scripture-footer">
-      <p>Related demos:
-        <a href="https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/" target="_blank" rel="noopener">crypto-lab-ecdsa-forge</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-rsa-forge/" target="_blank" rel="noopener">crypto-lab-rsa-forge</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-ed25519-forge/" target="_blank" rel="noopener">crypto-lab-ed25519-forge</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-timing-oracle/" target="_blank" rel="noopener">crypto-lab-timing-oracle</a> ·
-        <a href="https://systemslibrarian.github.io/crypto-lab-padding-oracle/" target="_blank" rel="noopener">crypto-lab-padding-oracle</a>
-      </p>
       <p>"Whether you eat or drink, or whatever you do, do all to the glory of God." — 1 Corinthians 10:31</p>
     </footer>
     <script type="module" src="/src/main.ts"></script>

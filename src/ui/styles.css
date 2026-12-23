@@ -420,3 +420,25 @@ a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visib
 #further-reading ul { padding-left: 1.25rem; list-style: disc; }
 #further-reading li + li { margin-top: 0.9rem; }
 #further-reading a { color: var(--text); text-decoration: underline; text-underline-offset: 0.12em; }
+
+/* Related demos: the generated block after Further reading, in the same column.
+   Pill borders use --muted so each link keeps a 3:1 boundary on the page background. */
+.related-demos {
+  box-sizing: border-box;
+  width: calc(100% - 2rem);
+  max-width: 1100px;
+  margin: 0 auto 1.5rem;
+  color: var(--text);
+}
+.related-demos h2 { margin: 0 0 0.5rem; font-size: 1.3rem; line-height: 1.3; }
+.related-demos ul { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.related-demos a {
+  display: inline-block;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  color: var(--accent);
+  text-decoration: none;
+}
+.related-demos a:hover,
+.related-demos a:focus-visible { border-color: var(--accent); text-decoration: underline; }

@@ -58,6 +58,77 @@
       "catalogId": "CL27399",
       "catalogRowAtCheck": 53204,
       "citation": "Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020."
+    },
+    {
+      "doi": "10.17487/RFC7518",
+      "title": "JSON Web Algorithms (JWA)",
+      "authors": [
+        "Michael B. Jones"
+      ],
+      "year": 2015,
+      "venue": "RFC 7518",
+      "catalogId": "CL27394",
+      "citation": "M. Jones. JSON Web Algorithms (JWA). RFC 7518, 2015.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.17487/RFC7518"
+    },
+    {
+      "doi": "10.1007/3-540-68697-5_1",
+      "title": "Keying Hash Functions for Message Authentication",
+      "authors": [
+        "Mihir Bellare",
+        "Ran Canetti",
+        "Hugo Krawczyk"
+      ],
+      "year": 1996,
+      "venue": "Advances in Cryptology — CRYPTO ’96, LNCS 1109",
+      "publisher": "Springer",
+      "pages": "1-15",
+      "catalogId": "CL14358",
+      "citation": "Mihir Bellare, Ran Canetti, Hugo Krawczyk. Keying Hash Functions for Message Authentication. Advances in Cryptology — CRYPTO ’96, LNCS 1109, Springer, 1996, pp. 1-15.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/3-540-68697-5_1"
+    },
+    {
+      "doi": "10.1007/978-3-031-51479-1_14",
+      "title": "JWTKey: Automatic Cryptographic Vulnerability Detection in JWT Applications",
+      "authors": [
+        "Bowen Xu",
+        "Shijie Jia",
+        "Jingqiang Lin",
+        "Fangyu Zheng",
+        "Yuan Ma",
+        "Limin Liu",
+        "Xiaozhuo Gu",
+        "Li Song"
+      ],
+      "year": 2024,
+      "venue": "Computer Security – ESORICS 2023, LNCS",
+      "publisher": "Springer",
+      "pages": "263-282",
+      "catalogId": "CL27907",
+      "citation": "Bowen Xu, Shijie Jia, Jingqiang Lin, Fangyu Zheng, Yuan Ma, Limin Liu, Xiaozhuo Gu, Li Song. JWTKey: Automatic Cryptographic Vulnerability Detection in JWT Applications. Computer Security – ESORICS 2023, LNCS, Springer, 2024, pp. 263-282.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-031-51479-1_14",
+      "note": "OpenAlex has no abstract for this record; the entry note stays with the title and the OpenAlex keywords (JSON Web Tokens, static analysis, program slicing, open source applications)."
+    },
+    {
+      "doi": "10.1109/SP63933.2026.00116",
+      "title": "Audience Injection Attacks: A New Class of Attacks on Web-Based Authorization and Authentication Standards",
+      "authors": [
+        "Pedram Hosseyni",
+        "Ralf Küsters",
+        "Tim Würtele"
+      ],
+      "year": 2026,
+      "venue": "2026 IEEE Symposium on Security and Privacy (SP)",
+      "publisher": "IEEE",
+      "pages": "4054-4071",
+      "catalogId": "EP2025-0629",
+      "citation": "Pedram Hosseyni, Ralf Küsters, Tim Würtele. Audience Injection Attacks: A New Class of Attacks on Web-Based Authorization and Authentication Standards. 2026 IEEE Symposium on Security and Privacy (SP), IEEE, 2026, pp. 4054-4071.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1109/SP63933.2026.00116",
+      "note": "Catalog row EP2025-0629 is the IACR ePrint 2025/629 version (year 2025) and carries this DOI; OpenAlex gives 2026 for the published IEEE S&P version cited here."
     }
   ]
 }

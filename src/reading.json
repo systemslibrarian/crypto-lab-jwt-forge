@@ -16,11 +16,43 @@
     "note": "The token claims and encoding specification."
   },
   {
+    "doi": "10.17487/RFC7518",
+    "citation": "M. Jones. JSON Web Algorithms (JWA). RFC 7518, 2015.",
+    "catalogId": "CL27394",
+    "checkedUtc": "2026-12-23",
+    "label": "JWA algorithm identifiers",
+    "note": "Registers the algorithm identifiers that a JWS header can name, among them HS256, RS256, ES256 and none: the values that both of this lab’s verifiers read from the alg header."
+  },
+  {
+    "doi": "10.1007/3-540-68697-5_1",
+    "citation": "Mihir Bellare, Ran Canetti, Hugo Krawczyk. Keying Hash Functions for Message Authentication. Advances in Cryptology — CRYPTO ’96, LNCS 1109, Springer, 1996, pp. 1-15.",
+    "catalogId": "CL14358",
+    "checkedUtc": "2026-12-23",
+    "label": "Original HMAC paper",
+    "note": "The paper that introduced HMAC, the keyed-hash message authentication code that HS256 computes with SHA-256. A MAC proves something only while its key stays secret; the key-confusion exhibit and the second Challenge exercise make a verifier use the public RSA key as that key."
+  },
+  {
     "doi": "10.17487/RFC8725",
     "citation": "Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020.",
     "catalogId": "CL27399",
     "checkedUtc": "2026-12-21",
     "label": "JWT implementation guidance",
     "note": "The published best current practices for JWT implementations."
+  },
+  {
+    "doi": "10.1007/978-3-031-51479-1_14",
+    "citation": "Bowen Xu, Shijie Jia, Jingqiang Lin, Fangyu Zheng, Yuan Ma, Limin Liu, Xiaozhuo Gu, Li Song. JWTKey: Automatic Cryptographic Vulnerability Detection in JWT Applications. Computer Security – ESORICS 2023, LNCS, Springer, 2024, pp. 263-282.",
+    "catalogId": "CL27907",
+    "checkedUtc": "2026-12-23",
+    "label": "Cryptographic flaws in JWT applications",
+    "note": "Presents JWTKey, a tool that finds cryptographic vulnerabilities in applications that use JWTs by static analysis of their source code. Where this lab shows two verifier mistakes by hand, the paper looks for cryptographic mistakes in real JWT application code."
+  },
+  {
+    "doi": "10.1109/SP63933.2026.00116",
+    "citation": "Pedram Hosseyni, Ralf Küsters, Tim Würtele. Audience Injection Attacks: A New Class of Attacks on Web-Based Authorization and Authentication Standards. 2026 IEEE Symposium on Security and Privacy (SP), IEEE, 2026, pp. 4054-4071.",
+    "catalogId": "EP2025-0629",
+    "checkedUtc": "2026-12-23",
+    "label": "Audience injection attacks",
+    "note": "Introduces audience injection attacks on OAuth 2.0, OpenID Connect, FAPI and related standards: when signature-based client authentication is used with two or more server endpoints, the way it handles audiences lets an attacker impersonate users. A research example of this lab’s warning that a valid signature is not authorization, which the audience example in the Verifier policy panel and the README make."
   }
 ]

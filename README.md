@@ -156,14 +156,6 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 `python/fixtures/jwt-forgery.json` holds the tokens that the page and the kit must both judge
 in the same way. They were made with the OpenSSL command line, not with this lab's code.
 
-## Related Demos
-
-- [crypto-lab-ecdsa-forge](https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/) — the ES256 signature scheme and how nonce reuse forges it.
-- [crypto-lab-rsa-forge](https://systemslibrarian.github.io/crypto-lab-rsa-forge/) — the RS256 primitive with its OAEP/PSS/PKCS#1 attacks.
-- [crypto-lab-ed25519-forge](https://systemslibrarian.github.io/crypto-lab-ed25519-forge/) — a modern signature scheme and the verification subtleties that bite implementers.
-- [crypto-lab-timing-oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/) — why HMAC and signature checks must be constant-time.
-- [crypto-lab-padding-oracle](https://systemslibrarian.github.io/crypto-lab-padding-oracle/) — another structural verification bug exploited a byte at a time.
-
 ---
 
 *Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
@@ -174,10 +166,28 @@ in the same way. They were made with the OpenSSL command line, not with this lab
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
 - **JWS specification.** M. Jones, J. Bradley, N. Sakimura. JSON Web Signature (JWS). RFC 7515, 2015. [doi:10.17487/RFC7515](https://doi.org/10.17487/RFC7515). The signed-message format and verification specification.
 - **JWT specification.** M. Jones, J. Bradley, N. Sakimura. JSON Web Token (JWT). RFC 7519, 2015. [doi:10.17487/RFC7519](https://doi.org/10.17487/RFC7519). The token claims and encoding specification.
+- **JWA algorithm identifiers.** M. Jones. JSON Web Algorithms (JWA). RFC 7518, 2015. [doi:10.17487/RFC7518](https://doi.org/10.17487/RFC7518). Registers the algorithm identifiers that a JWS header can name, among them HS256, RS256, ES256 and none: the values that both of this lab’s verifiers read from the alg header.
+- **Original HMAC paper.** Mihir Bellare, Ran Canetti, Hugo Krawczyk. Keying Hash Functions for Message Authentication. Advances in Cryptology — CRYPTO ’96, LNCS 1109, Springer, 1996, pp. 1-15. [doi:10.1007/3-540-68697-5_1](https://doi.org/10.1007/3-540-68697-5_1). The paper that introduced HMAC, the keyed-hash message authentication code that HS256 computes with SHA-256. A MAC proves something only while its key stays secret; the key-confusion exhibit and the second Challenge exercise make a verifier use the public RSA key as that key.
 - **JWT implementation guidance.** Y. Sheffer, D. Hardt, M. Jones. JSON Web Token Best Current Practices. RFC 8725, 2020. [doi:10.17487/RFC8725](https://doi.org/10.17487/RFC8725). The published best current practices for JWT implementations.
+- **Cryptographic flaws in JWT applications.** Bowen Xu, Shijie Jia, Jingqiang Lin, Fangyu Zheng, Yuan Ma, Limin Liu, Xiaozhuo Gu, Li Song. JWTKey: Automatic Cryptographic Vulnerability Detection in JWT Applications. Computer Security – ESORICS 2023, LNCS, Springer, 2024, pp. 263-282. [doi:10.1007/978-3-031-51479-1_14](https://doi.org/10.1007/978-3-031-51479-1_14). Presents JWTKey, a tool that finds cryptographic vulnerabilities in applications that use JWTs by static analysis of their source code. Where this lab shows two verifier mistakes by hand, the paper looks for cryptographic mistakes in real JWT application code.
+- **Audience injection attacks.** Pedram Hosseyni, Ralf Küsters, Tim Würtele. Audience Injection Attacks: A New Class of Attacks on Web-Based Authorization and Authentication Standards. 2026 IEEE Symposium on Security and Privacy (SP), IEEE, 2026, pp. 4054-4071. [doi:10.1109/SP63933.2026.00116](https://doi.org/10.1109/SP63933.2026.00116). Introduces audience injection attacks on OAuth 2.0, OpenID Connect, FAPI and related standards: when signature-based client authentication is used with two or more server endpoints, the way it handles audiences lets an attacker impersonate users. A research example of this lab’s warning that a valid signature is not authorization, which the audience example in the Verifier policy panel and the README make.
 
 <!-- END GENERATED FURTHER READING -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [ECDSA Forge](https://systemslibrarian.github.io/crypto-lab-ecdsa-forge/)
+- [RSA Forge](https://systemslibrarian.github.io/crypto-lab-rsa-forge/)
+- [Ed25519 Forge](https://systemslibrarian.github.io/crypto-lab-ed25519-forge/)
+- [Timing Oracle](https://systemslibrarian.github.io/crypto-lab-timing-oracle/)
+- [Padding Oracle](https://systemslibrarian.github.io/crypto-lab-padding-oracle/)
+
+<!-- END GENERATED RELATED DEMOS -->
