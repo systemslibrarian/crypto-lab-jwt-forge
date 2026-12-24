@@ -45,6 +45,7 @@ interface State {
 let state: State;
 let root: HTMLElement;
 let verificationRevision = 0;
+let signingRevision = 0;
 
 const hardenedVerifierLabel = 'Hardened demo verifier';
 const timePolicyNote = 'When time claims are evaluated, this lab uses zero clock leeway. A token can pass the time check at nbf and expires at exp.';
@@ -60,6 +61,7 @@ function prefersReducedMotion(): boolean {
 
 /** Forget any in-progress edits/errors when the token is replaced wholesale. */
 function clearDrafts(): void {
+  ++signingRevision;
   state.draftHeader = undefined;
   state.draftPayload = undefined;
   state.tokenError = undefined;
@@ -765,9 +767,11 @@ async function resign(): Promise<void> {
     rejectDraft('alg:none has no signing key — use an attack launcher to build an unsecured token.', 'ta-header');
     return;
   }
-  const revision = ++verificationRevision;
+  // Policy edits affect verification. Only new draft text, a replacement token,
+  // or another signing request should discard this signature.
+  const revision = ++signingRevision;
   const signed = await sign({ ...header, alg: header.alg }, claims, key).catch(() => null);
-  if (revision !== verificationRevision) return;
+  if (revision !== signingRevision) return;
   const resignSelector = '[data-action="resign"]';
   const resignButton = root.querySelector<HTMLButtonElement>(resignSelector);
   const restoreFocus = resignButton !== null && document.activeElement === resignButton;
@@ -1147,6 +1151,7 @@ function onInput(e: Event): void {
   }
 
   ++verificationRevision;
+  ++signingRevision;
   if (wasEditing) return;
   state.flashPolicy = false;
   state.result = undefined;
