@@ -149,7 +149,7 @@ npm run test:challenge-mutations  # proves that the Challenge tests notice a bro
 
 - **114 unit tests**, 8 of them for the Challenge. They include the published examples in
   RFC 7515 appendices A.2 and A.5.
-- **10 tests for the Python kit**, which has its own separate Python version of both verifiers.
+- **17 tests for the Python kit**, which has its own separate Python version of both verifiers.
 - **63 browser tests**. They run real Python in the page, and they check the panel after
   a finished run and after an error for accessibility problems.
 - **18 deliberate mistakes** in the rules of the Challenge, applied one at a time. Each one
