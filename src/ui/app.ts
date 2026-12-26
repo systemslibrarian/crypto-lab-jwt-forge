@@ -957,13 +957,23 @@ function renderTour(): void {
 
 // ---- Event wiring --------------------------------------------------------------
 
+let clipboardWritePending = false;
+
 async function copyToClipboard(text: string, status: HTMLElement, label: 'Link' | 'Token' | 'Summary'): Promise<void> {
+  if (clipboardWritePending) {
+    status.textContent = 'A clipboard copy is still in progress. Try again when it finishes.';
+    return;
+  }
+
+  clipboardWritePending = true;
   status.textContent = '';
   try {
     await navigator.clipboard.writeText(text);
     status.textContent = `${label} copied.`;
   } catch {
     status.textContent = `Clipboard unavailable. The ${label.toLowerCase()} was not copied.`;
+  } finally {
+    clipboardWritePending = false;
   }
 }
 
