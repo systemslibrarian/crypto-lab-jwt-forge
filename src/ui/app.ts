@@ -1200,6 +1200,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
           <li><a class="exhibit-strip-item" href="#challenge"><span class="exhibit-strip-num" aria-hidden="true">06</span> Challenge</a></li>
         </ol>
       </nav>
+      <p id="startup-status" class="hint" role="status" aria-atomic="true">Preparing a classroom signing key and sample token…</p>
       <section class="panel" id="tour"></section>
       <section class="panel" id="token-panel"></section>
       <p class="hint" id="token-format-note">This lab reads compact JWS with an inline base64url-encoded JSON payload. JWS JSON serialization, detached payloads and unencoded payloads are outside this lab. Use unique names in the header and claims. The parser keeps the last value for a repeated name. This lab rejects any crit header and the b64 header extension.</p>
@@ -1209,7 +1210,7 @@ export async function mountApp(el: HTMLElement): Promise<void> {
         <p id="result-status" class="sr-only" role="status" aria-atomic="true"></p>
         <div id="result-content"></div>
       </section>
-      <section class="panel" id="attacks">
+      <section class="panel" id="attacks" inert>
         <h2>Attack launchers</h2>
         <p class="hint">Each scripts the forgery and a realistic verifier state, runs the Vulnerable verifier,
           then offers a one-click switch to the hardened demo verifier.</p>
@@ -1233,17 +1234,21 @@ export async function mountApp(el: HTMLElement): Promise<void> {
       </section>
     </main>`;
 
-  el.addEventListener('click', onClick);
-  el.addEventListener('input', onInput);
-  el.addEventListener('keydown', onTokenViewKeyDown);
-
-  const keys = await generateSessionKeys();
-  const nowSec = Math.floor(Date.now() / 1000);
-  const baseToken = await sign(
-    {},
-    { sub: 'user-123', name: 'Ada Lovelace', admin: false, iat: nowSec - 60, exp: nowSec + 3600 },
-    keys.rsaPrivate,
-  );
+  const startup = el.querySelector<HTMLElement>('#startup-status')!;
+  let keys: SessionKeys;
+  let baseToken: string;
+  try {
+    keys = await generateSessionKeys();
+    const nowSec = Math.floor(Date.now() / 1000);
+    baseToken = await sign(
+      {},
+      { sub: 'user-123', name: 'Ada Lovelace', admin: false, iat: nowSec - 60, exp: nowSec + 3600 },
+      keys.rsaPrivate,
+    );
+  } catch {
+    startup.textContent = 'The browser could not prepare the classroom signing key or sample token. No token or verification result is available. Open the HTTPS lesson in a browser with Web Crypto and reload to retry.';
+    return;
+  }
 
   state = {
     keys,
@@ -1268,6 +1273,11 @@ export async function mountApp(el: HTMLElement): Promise<void> {
     }
   }
 
+  el.addEventListener('click', onClick);
+  el.addEventListener('input', onInput);
+  el.addEventListener('keydown', onTokenViewKeyDown);
+  el.querySelector('#attacks')!.removeAttribute('inert');
+  startup.hidden = true;
   renderTour();
   renderTokenPanel();
   renderPolicyPanel();
