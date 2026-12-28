@@ -121,6 +121,7 @@ export function mountJwtForgeChallenge(panel: HTMLElement): StudentWorkspace {
         'Run the starter without changing it. The vulnerable verifier accepts the token, but you do not win. Explain why.',
         'Change admin to true and keep the old signature. Explain why both verifiers refuse this token.',
         'Write both forgeries and compare your measured success with your prediction.',
+        'A genuine signature is not enough. In the token panel above, open “decoded” and press “Reset”. Add "aud": "catalog" to the payload and press “Re-sign with the demo key”. Then verify the token with the hardened demo verifier. Explain why it is accepted here, and which check a renewals service must add to refuse a token that was made for the catalog.',
         'Name the one decision that the vulnerable verifier leaves to the token and the hardened verifier keeps for the service.',
       ],
       handIn: 'Hand in your two programs, the exported results and one sentence that answers the last step.',

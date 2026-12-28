@@ -1052,6 +1052,15 @@ test('an edited token waits for a new signature before showing a verdict', async
   await header.fill((await header.inputValue()) + ' ');
   await expect(panel).toContainText('Draft edits are unverified');
   await expect(verify).toBeDisabled();
+  // A step of the Challenge asks students for this token: a genuine signature, but made for another service.
+  await page.locator('#token-panel [data-action="reset"]').click();
+  await name.fill(JSON.stringify({ ...JSON.parse(await name.inputValue()), aud: 'catalog' }));
+  await expect(panel).toContainText('Draft edits are unverified');
+  await page.locator('[data-action="resign"]').click();
+  await expect(name).toHaveValue(/"aud": "catalog"/);
+  await verify.click();
+  await expect(panel).toContainText('Signature verified and time-claim policy passed');
+  await expect(panel).toContainText('does not validate the issuer, audience or token type');
 });
 
 test('the verifier mode display follows the selection while a draft is paused', async ({ page }) => {
