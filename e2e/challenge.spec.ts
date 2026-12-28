@@ -9,7 +9,7 @@ const program = (path: string): string =>
 
 const LAB = {
   kind: 'Forge',
-  level: 'Beginner',
+  level: 'Intermediate',
   kit: 'jwt-forge-python-kit.zip',
   reading: '#further-reading',
   readingItems: 3,

@@ -70,7 +70,7 @@ and [RFC 7519 §4](https://www.rfc-editor.org/rfc/rfc7519.html#section-4).
 ## Challenge: Write the Forgeries in Python
 
 The [Challenge panel](https://systemslibrarian.github.io/crypto-lab-jwt-forge/#challenge) lets
-students write and run Python in the page. It has two exercises, both at beginner level.
+students write and run Python in the page. It has two exercises, both at the lab’s Intermediate level.
 
 | Exercise | What the program receives | What it must return |
 | --- | --- | --- |

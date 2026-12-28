@@ -101,7 +101,7 @@ export function mountJwtForgeChallenge(panel: HTMLElement): StudentWorkspace {
   return mountStudentWorkspace(panel, {
     exercises: [algNone, keyConfusion],
     kind: 'Forge',
-    level: 'Beginner',
+    level: 'Intermediate',
     heading: 'Challenge',
     kicker: 'STUDENT-WRITTEN PYTHON',
     goal: 'Turn a normal user’s token into an admin token that the vulnerable verifier accepts.',
