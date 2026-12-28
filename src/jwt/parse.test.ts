@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { base64urlEncodeString } from './base64url.ts';
 import { parseToken } from './parse.ts';
@@ -33,5 +34,17 @@ describe('ordinary compact JWT payload profile', () => {
       invariantTriggered: 'crit must be understood (RFC 7515 §4.1.11)',
       reason: 'This JWT profile implements no critical header extensions.',
     });
+  });
+
+  // RFC 7797 §§3 and 6 define b64 for JWS in general and never mention JWTs. The rule that
+  // JWTs must not use b64 false is in §7, so the README has to send readers there for it.
+  it('cites RFC 7797 §7 in the README for the rule against unencoded payloads in JWTs', () => {
+    const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8').replace(/\s+/g, ' ');
+    const [before, ...rest] = readme.split('unencoded payloads in JWTs');
+    expect(rest, 'the README states the rule once').toHaveLength(1);
+    expect([...before!.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)].at(-1)?.slice(1)).toEqual([
+      '§7',
+      'https://www.rfc-editor.org/rfc/rfc7797.html#section-7',
+    ]);
   });
 });
