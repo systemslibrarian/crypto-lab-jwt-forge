@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { HINTS } from '../src/challenge-hints';
 
 const program = (path: string): string =>
   readFileSync(new URL(`../python/${path}`, import.meta.url), 'utf8');
@@ -99,7 +100,7 @@ test.describe('Python Challenge', () => {
     await expect(page.locator(`main ~ #challenge ~ ${LAB.reading}, div:has(main) ~ #challenge ~ ${LAB.reading}`)).toHaveCount(1);
     // The reading list keeps every entry that it had. Later additions are welcome.
     expect(await page.locator(`${LAB.reading} li`).count()).toBeGreaterThanOrEqual(LAB.readingItems);
-    await expect(page.locator('#challenge')).toHaveAttribute('data-runner-release', '2026.12.10.1');
+    await expect(page.locator('#challenge')).toHaveAttribute('data-runner-release', '2026.12.29.1');
     await expect(page.locator('#challenge')).toHaveAttribute('data-pyodide-version', '314.0.8');
     expect(
       await page.locator('[data-challenge-part]').evaluateAll((nodes) =>
@@ -235,4 +236,25 @@ test.describe('Python Challenge', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     });
   }
+});
+
+test('every exercise has its own three hints, opened one at a time above the solution', async ({ page }) => {
+  await page.goto('./#challenge');
+  const exercise = page.locator('#student-exercise');
+  await expect(exercise).toBeVisible();
+  const items = page.locator('#student-hint-list > li');
+  const next = page.locator('#student-hint-next');
+  const ids = await exercise.locator('option').evaluateAll((all) => all.map((option) => (option as HTMLOptionElement).value));
+  expect([...ids].sort()).toEqual(Object.keys(HINTS).sort());
+  for (const [id, hints] of Object.entries(HINTS)) {
+    await exercise.selectOption(id);
+    await expect(items).toHaveCount(0);
+    for (const [index, text] of [hints.look, hints.idea, hints.outline].entries()) {
+      await next.click();
+      await expect(items).toHaveCount(index + 1);
+      await expect(items.last().locator('p')).toHaveText(text);
+    }
+    await expect(next).toBeHidden();
+  }
+  expect(await page.locator('#student-hints').evaluate((hints) => hints.nextElementSibling?.id)).toBe('student-worked');
 });

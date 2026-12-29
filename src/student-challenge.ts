@@ -10,6 +10,7 @@ import algNoneSolution from '../python/solutions/alg_none.py?raw';
 import keyConfusionSolution from '../python/solutions/key_confusion.py?raw';
 import algNoneStarter from '../python/starters/alg_none.py?raw';
 import keyConfusionStarter from '../python/starters/key_confusion.py?raw';
+import { HINTS } from './challenge-hints.ts';
 import { INFO_LIMIT, createJwtForgeryChallenge } from './challenge/jwt-forgery.ts';
 
 /** The shared panel can also run JavaScript. This lab offers Python only, so this is never shown. */
@@ -55,6 +56,7 @@ export const algNone: StudentExercise<string> = {
     explanation:
       'The program keeps the user’s claims, changes admin to true, writes a header that says alg is none, and leaves the signature part empty. The vulnerable verifier reads that header and skips the signature check. The hardened verifier refuses the token because none is not on its list. No key was needed at any point.',
   },
+  hints: HINTS['jwt-alg-none'],
   createGame: () => createJwtForgeryChallenge('alg-none'),
 };
 
@@ -93,6 +95,7 @@ export const keyConfusion: StudentExercise<string> = {
     explanation:
       'HS256 checks a code made with a shared secret. When a token asks for HS256, the vulnerable verifier uses the only key it holds as that secret, and that key is public. Your program can read it too, so it makes the same code. The RSA signature was never broken. The hardened verifier refuses the token because HS256 is not on its list.',
   },
+  hints: HINTS['jwt-key-confusion'],
   createGame: () => createJwtForgeryChallenge('key-confusion'),
 };
 

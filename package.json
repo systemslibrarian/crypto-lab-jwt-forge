@@ -24,7 +24,7 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
-    "crypto-lab-hidden-bit": "github:systemslibrarian/crypto-lab-hidden-bit#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
+    "crypto-lab-hidden-bit": "github:systemslibrarian/crypto-lab-hidden-bit#095510c3304e124b615f1a908b40274aa55b1581",
     "happy-dom": "^21.0.4",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
